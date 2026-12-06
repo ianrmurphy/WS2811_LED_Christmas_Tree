@@ -297,9 +297,28 @@ class BringUp(Effect):
         return out
 
 
+class QuadrantTest(Effect):
+    """Mapping check: lights each quarter of the tree, seen from above, in turn
+    for 2 s, then all four together. "Front" is the side that faced the camera
+    for view 0. Going anticlockwise seen from above: front red, right green
+    (on the camera's right), back blue, left yellow. Not part of the playlist."""
+    name = "Quadrant Test"
+    in_cycle = False
+    COLOURS = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0.7, 0]])  # front, right, back, left
+
+    def frame(self, t, dt):
+        # front is -y (towards the camera), right +x, back +y, left -x
+        q = np.floor((self.tree.theta + 0.75 * np.pi) / (0.5 * np.pi)).astype(int) % 4
+        phase = int(np.floor(t / 2.0)) % 5
+        out = self.COLOURS[q].astype(float)
+        if phase < 4:
+            out[q != phase] = 0.0
+        return out
+
+
 # Same order as the firmware's effect list (the web UI uses these indices).
 EFFECTS = [WarmWhite, RotatingPlane, CandyCane, RisingRainbow, Fireworks, Snowfall,
-           Fire, Lighthouse, GiftRibbon, Shockwave, Twinkle, Scanner, BringUp]
+           Fire, Lighthouse, GiftRibbon, Shockwave, Twinkle, Scanner, BringUp, QuadrantTest]
 
 
 def by_name(name: str) -> type[Effect]:

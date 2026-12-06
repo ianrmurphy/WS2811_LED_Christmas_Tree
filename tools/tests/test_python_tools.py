@@ -155,3 +155,18 @@ def test_nearest_map_between_differently_sized_trees():
     assert m.shape == (300,) and m.min() >= 0 and m.max() < 500
     # LEDs near the bottom of ours should map to LEDs near the bottom of theirs
     assert big.h[m[:20]].max() < 0.15
+
+
+def test_quadrant_test_lights_front_right_back_left():
+    import numpy as np
+    from xmastree.effects import QuadrantTest
+    from xmastree.geometry import Tree
+    # front (-y, towards the camera in view 0), right (+x), back (+y), left (-x)
+    tree = Tree(np.array([[0.1, -0.9, 0.5], [0.9, 0.1, 0.5], [-0.1, 0.9, 1.0], [-0.9, -0.1, 1.5]]))
+    eff = QuadrantTest(tree)
+    colours = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0.7, 0]]
+    for phase in range(4):
+        out = eff.frame(phase * 2.0 + 1.0, 0.03)
+        for i in range(4):
+            assert out[i].tolist() == (colours[i] if i == phase else [0, 0, 0])
+    assert eff.frame(9.0, 0.03).tolist() == colours  # all four together

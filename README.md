@@ -92,6 +92,7 @@ line up properly once the real positions are in.
 | 10 | Twinkle | Random flashes of gold, white, red and blue over dark green |
 | 11 | Scanner | A glowing horizontal slice glides up and down |
 | 12 | Bring-up Test | Wiring check by strip index; not in the playlist |
+| 13 | Quadrant Test | Mapping check: front red, right green, back blue, left yellow, one at a time, then all four; not in the playlist |
 
 The web page lets you pick an effect, set the brightness, switch on and off,
 and choose how often the playlist moves on. The same controls are available

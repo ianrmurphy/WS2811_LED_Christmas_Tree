@@ -366,6 +366,24 @@ class BringUp : public Effect {
   }
 };
 
+// Mapping check: each quarter of the tree, seen from above, in turn for 2 s,
+// then all four. Front (towards the camera in view 0, -y) red, right (+x)
+// green, back (+y) blue, left (-x) yellow. Not in the playlist.
+class QuadrantTest : public Effect {
+ public:
+  const char* name() const override { return "Quadrant Test"; }
+  bool inCycle() const override { return false; }
+  void render(const TreeGeom& g, float t, float, Col* out) override {
+    static const Col kColours[4] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {1, 0.7f, 0}};
+    const float pi = 3.14159265f;
+    int phase = ((int)floorf(t / 2.f)) % 5;
+    for (int i = 0; i < g.n; i++) {
+      int q = ((int)floorf((g.th[i] + 0.75f * pi) / (0.5f * pi)) % 4 + 4) % 4;
+      out[i] = (phase == 4 || q == phase) ? kColours[q] : Col{0, 0, 0};
+    }
+  }
+};
+
 WarmWhite warmWhite;
 RotatingPlane rotatingPlane;
 CandyCane candyCane;
@@ -379,11 +397,12 @@ Shockwave shockwave;
 Twinkle twinkle;
 Scanner scanner;
 BringUp bringUp;
+QuadrantTest quadrantTest;
 
 // Same order as EFFECTS in effects.py; the web UI and API use these indices.
 Effect* const kEffects[] = {&warmWhite, &rotatingPlane, &candyCane, &risingRainbow, &fireworks,
                             &snowfall,  &fire,          &lighthouse, &giftRibbon,   &shockwave,
-                            &twinkle,   &scanner,       &bringUp};
+                            &twinkle,   &scanner,       &bringUp,   &quadrantTest};
 
 }  // namespace
 

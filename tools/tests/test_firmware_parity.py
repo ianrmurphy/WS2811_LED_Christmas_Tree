@@ -20,7 +20,7 @@ HOST = Path(__file__).resolve().parent / "host"
 pytestmark = pytest.mark.skipif(shutil.which("g++") is None, reason="needs g++")
 
 STATELESS = ["RotatingPlane", "CandyCane", "RisingRainbow", "Fire", "Lighthouse",
-             "GiftRibbon", "Shockwave", "Scanner", "BringUp"]
+             "GiftRibbon", "Shockwave", "Scanner", "BringUp", "QuadrantTest"]
 
 
 @pytest.fixture(scope="module")

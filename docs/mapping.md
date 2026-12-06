@@ -122,6 +122,31 @@ cd firmware && pio run -e sparkle_motion_ota -t upload
 The Python tools accept the same file: `--coords coords/tree.csv` on
 `preview.py`, `stream.py` and `csv_tools.py`.
 
+### Check it with the Quadrant Test
+
+Put the tree back the way it faced the camera for view 0, stand where the
+camera was, and choose **Quadrant Test** (`effect quadrant` over USB). It
+lights each quarter of the tree, seen from above, for 2 seconds, then all
+four together:
+
+| Order | Colour | Quarter |
+|---|---|---|
+| 1 | red | front, facing you |
+| 2 | green | your right |
+| 3 | blue | back |
+| 4 | yellow | your left |
+
+- **Each colour is a solid block** on its own side: the mapping is good.
+- **Green on your left and yellow on your right:** the result is mirrored,
+  usually because the tree was turned clockwise or the webcam mirrors its
+  image. Re-run `map_solve.py` with `--mirror`.
+- **Red at the back and blue at the front, right way round otherwise:** the
+  tree has been turned since mapping. That's harmless, as the effects just
+  start from a different side.
+- **Colours speckled across sides:** some LEDs were placed wrongly. Look at
+  `coords/tree.png` and the `mapping/view_*.jpg` photos for LEDs in odd
+  places, and re-capture the worst view.
+
 ## Coordinate convention
 
 The coordinates follow Matt Parker's GIFT convention. The trunk is the z axis,
