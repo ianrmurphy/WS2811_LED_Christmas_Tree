@@ -1,0 +1,16 @@
+# PlatformIO
+firmware/.pio/
+firmware/.vscode/
+
+# WiFi and OTA passwords
+firmware/include/secrets.h
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Mapping captures and preview output
+mapping/
+mapping-test/
+*.gif
