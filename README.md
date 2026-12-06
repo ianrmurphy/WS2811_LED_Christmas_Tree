@@ -28,6 +28,7 @@ The idea combines two projects:
 | `tools/gen_header.py` | Put the mapped coordinates into the firmware. |
 | `tools/preview.py` | Render effects to a GIF or contact sheet without the tree. |
 | `tools/stream.py` | Run the Python effects on a PC and stream them to the tree (WiFi or USB). |
+| `tools/usb_check.py` | Checks the tree receives frames over USB, and says what's wrong if not. |
 | `tools/csv_tools.py` | Export, remap and play animations in Matt's CSV format, including ones made for his 500-LED tree. |
 | `tools/xmastree/` | The Python package behind the tools: geometry, effects, mapping, protocol. |
 | `coords/synthetic_300.csv` | Placeholder coordinates (a strip spiralled round a cone). The firmware uses these until you map your tree. |

@@ -18,10 +18,12 @@ bool lastWasCR = false;
 // Binary frames on the same port.
 uint8_t rawFrame[NUM_LEDS * 3];
 bool inFrame = false, frameDone = false;
+uint32_t usbFrames = 0, usbBadFrames = 0;
 uint32_t lastByteMs = 0;
 void onSerialFrame(const uint8_t* rgb, uint32_t count, void*) {
   streamAcceptFrame(rgb, count);
   frameDone = true;
+  usbFrames++;
 }
 FrameParser frameParser(rawFrame, NUM_LEDS, onSerialFrame, nullptr);
 
@@ -63,6 +65,8 @@ void printStatus() {
   }
   Serial.printf("%d LEDs on GPIO %d, about %.1f A, %.0f fps%s\n", NUM_LEDS, LED_DATA_PIN, stats.milliamps / 1000.f,
                 stats.fps, stats.streaming ? ", showing streamed frames" : "");
+  Serial.printf("streamed frames received: %u over USB (%u rejected), %u in total\n", (unsigned)usbFrames, (unsigned)usbBadFrames,
+                (unsigned)stats.streamFrames);
 }
 
 void printList() {
@@ -171,6 +175,7 @@ void serialBegin() { Serial.printf("Type help for commands (USB serial, %d baud)
 
 void serialPoll() {
   if (inFrame && millis() - lastByteMs > 500) {  // half a frame then silence: give up on it
+    usbBadFrames++;
     inFrame = false;
     frameParser.reset();
   }
@@ -184,6 +189,7 @@ void serialPoll() {
       frameDone = false;
       uint8_t b = (uint8_t)ci;
       if (!frameParser.feed(&b, 1)) {
+        usbBadFrames++;
         frameParser.reset();
         inFrame = false;
       } else if (frameDone) {

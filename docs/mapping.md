@@ -69,6 +69,8 @@ python -m serial.tools.list_ports
 
 - **Close `pio device monitor` first.** Only one program can have the port
   open, and you'll get "could not open" otherwise.
+- **If nothing lights**, run the check, which says what the board received:
+  `python tools/usb_check.py --port COM5`
 - The tool waits 2 seconds after opening the port, because some boards reset
   when the port opens.
 - USB runs at 115200 baud, enough for about 35 frames a second at 100 pixels.
