@@ -8,6 +8,7 @@ struct AppSettings {
   uint8_t brightness;
   bool cycle;
   uint16_t cycleSeconds;
+  uint32_t playlist;  // bit i set: effect i is in the playlist (never 0)
 };
 
 struct AppStats {
@@ -19,6 +20,8 @@ struct AppStats {
 
 extern AppSettings settings;
 extern AppStats stats;
+
+inline bool appInPlaylist(int e) { return e >= 0 && e < 32 && ((settings.playlist >> e) & 1u); }
 
 void appSelectEffect(int index);  // crossfades to the effect and saves the choice
 void appSetPower(bool on);

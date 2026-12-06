@@ -55,11 +55,100 @@ int findEffect(const char* arg) {
   return -1;
 }
 
+int playlistSize() {
+  int k = 0;
+  for (int i = 0; i < effectCount(); i++) k += appInPlaylist(i);
+  return k;
+}
+
+void printPlaylist() {
+  if (settings.cycle) {
+    Serial.printf("playlist on, next effect every %u s:\n", settings.cycleSeconds);
+  } else {
+    Serial.println("playlist off (cycle on to start it):");
+  }
+  for (int i = 0; i < effectCount(); i++) {
+    if (appInPlaylist(i)) Serial.printf("%s%2d  %s\n", i == settings.effect ? "> " : "  ", i, effectAt(i)->name());
+  }
+  if (!appInPlaylist(settings.effect)) {
+    Serial.printf("showing %d \"%s\", which isn't in the playlist, so it stays on until you change it\n",
+                  settings.effect, effectAt(settings.effect)->name());
+  }
+}
+
+// "0 2 5-8, candy cane, fire" -> bit mask. Prints a message and returns false
+// on anything it doesn't recognise.
+bool parseEffects(char* arg, uint32_t& mask) {
+  mask = 0;
+  char* save = nullptr;
+  for (char* piece = strtok_r(arg, ",", &save); piece; piece = strtok_r(nullptr, ",", &save)) {
+    while (*piece == ' ') piece++;
+    size_t n = strlen(piece);
+    while (n > 0 && piece[n - 1] == ' ') piece[--n] = 0;
+    if (!n) continue;
+    if (strspn(piece, "0123456789 -") == n) {  // numbers and ranges
+      char* save2 = nullptr;
+      for (char* tok = strtok_r(piece, " ", &save2); tok; tok = strtok_r(nullptr, " ", &save2)) {
+        char* end = nullptr;
+        long a = strtol(tok, &end, 10), b = a;
+        if (end != tok && *end == '-') b = strtol(end + 1, &end, 10);
+        if (end == tok || *end || a < 0 || b < a || b >= effectCount()) {
+          Serial.printf("\"%s\" isn't an effect number (0-%d) or range like 2-5\n", tok, effectCount() - 1);
+          return false;
+        }
+        for (long i = a; i <= b; i++) mask |= 1u << i;
+      }
+    } else {
+      int e = findEffect(piece);
+      if (e < 0) {
+        Serial.printf("no effect \"%s\"; type list to see them\n", piece);
+        return false;
+      }
+      mask |= 1u << e;
+    }
+  }
+  return true;
+}
+
+void playlistCommand(char* arg) {
+  if (!*arg) {
+    printPlaylist();
+    return;
+  }
+  char* rest = strchr(arg, ' ');
+  if (rest) {
+    *rest++ = 0;
+  } else {
+    rest = arg + strlen(arg);
+  }
+  uint32_t mask = 0, next;
+  if (!strcmp(arg, "default") || !strcmp(arg, "all") || !strcmp(arg, "reset")) {
+    next = defaultPlaylist();
+  } else if (!strcmp(arg, "add")) {
+    if (!parseEffects(rest, mask)) return;
+    next = settings.playlist | mask;
+  } else if (!strcmp(arg, "remove") || !strcmp(arg, "rm") || !strcmp(arg, "del")) {
+    if (!parseEffects(rest, mask)) return;
+    next = settings.playlist & ~mask;
+  } else {
+    if (rest > arg + strlen(arg)) rest[-1] = ' ';  // undo the split: it's all one list
+    if (!parseEffects(arg, mask)) return;
+    next = mask;
+  }
+  if (!next) {
+    Serial.println("the playlist needs at least one effect");
+    return;
+  }
+  settings.playlist = next;
+  appSettingsChanged();
+  printPlaylist();
+}
+
 void printStatus() {
   Serial.printf("power %s, effect %d \"%s\", brightness %u/255\n", settings.power ? "on" : "off", settings.effect,
                 effectAt(settings.effect)->name(), settings.brightness);
   if (settings.cycle) {
-    Serial.printf("playlist on, next effect every %u s\n", settings.cycleSeconds);
+    Serial.printf("playlist on, %d effects, next effect every %u s\n", playlistSize(), settings.cycleSeconds);
   } else {
     Serial.println("playlist off");
   }
@@ -72,7 +161,7 @@ void printStatus() {
 void printList() {
   for (int i = 0; i < effectCount(); i++) {
     Serial.printf("%s%2d  %s%s\n", i == settings.effect ? "> " : "  ", i, effectAt(i)->name(),
-                  effectAt(i)->inCycle() ? "" : "  (not in playlist)");
+                  appInPlaylist(i) ? "" : "  (not in playlist)");
   }
 }
 
@@ -86,6 +175,10 @@ void printHelp() {
       "  brightness <1-255>     e.g. brightness 80\n"
       "  on | off               switch the LEDs on or off\n"
       "  cycle on|off|<secs>    automatic playlist, e.g. cycle 90\n"
+      "  playlist               effects in the playlist\n"
+      "  playlist 0 2 5-8       choose them by number or name, e.g. playlist fire, snowfall\n"
+      "  playlist add|remove .. add or remove some, e.g. playlist remove 4\n"
+      "  playlist default       all effects except the tests\n"
       "  wifi                   WiFi status\n"
       "  help                   this list");
 }
@@ -162,6 +255,8 @@ void run(char* cmdline) {
     } else {
       Serial.println("playlist off");
     }
+  } else if (!strcmp(cmd, "playlist") || !strcmp(cmd, "p")) {
+    playlistCommand(arg);
   } else if (!strcmp(cmd, "wifi")) {
     appPrintNetworkStatus();
   } else {

@@ -91,8 +91,8 @@ line up properly once the real positions are in.
 | 9 | Shockwave | Coloured shells pulse outward from the middle |
 | 10 | Twinkle | Random flashes of gold, white, red and blue over dark green |
 | 11 | Scanner | A glowing horizontal slice glides up and down |
-| 12 | Bring-up Test | Wiring check by strip index; not in the playlist |
-| 13 | Quadrant Test | Mapping check: front red, right green, back blue, left yellow, one at a time, then all four; not in the playlist |
+| 12 | Bring-up Test | Wiring check by strip index; not in the default playlist |
+| 13 | Quadrant Test | Mapping check: front red, right green, back blue, left yellow, one at a time, then all four; not in the default playlist |
 
 The web page lets you pick an effect, set the brightness, switch on and off,
 and choose how often the playlist moves on. The same controls are available
@@ -100,7 +100,9 @@ as a small JSON API (see `firmware/src/webui.h`), for home automation.
 
 **Without WiFi:** the same controls work over USB. Run `pio device monitor`
 and type `help`. Commands include `list`, `effect candy cane`,
-`brightness 80`, `on`, `off` and `cycle 90`. To turn WiFi off completely,
+`brightness 80`, `on`, `off` and `cycle 90`. `playlist` chooses which
+effects the automatic show uses, e.g. `playlist 0 2 5-8`, `playlist remove fireworks`
+or `playlist default` (everything except the two tests); it's saved to flash. To turn WiFi off completely,
 build the `sparkle_motion_usb` environment.
 
 The Python tools work over USB too: give them the serial port with `--port`

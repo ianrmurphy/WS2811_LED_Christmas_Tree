@@ -35,7 +35,7 @@ class Effect {
  public:
   virtual ~Effect() {}
   virtual const char* name() const = 0;
-  virtual bool inCycle() const { return true; }  // part of the auto playlist?
+  virtual bool inCycle() const { return true; }  // in the default playlist?
   virtual void reset(const TreeGeom&) {}         // called when the effect starts
   // t = seconds since the effect started, dt = seconds since the last frame.
   // Write one colour per LED, components 0..1 (values above 1 are clipped).
@@ -43,4 +43,5 @@ class Effect {
 };
 
 int effectCount();
+uint32_t defaultPlaylist();  // bit i set for each effect whose inCycle() is true
 Effect* effectAt(int index);

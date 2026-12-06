@@ -422,6 +422,15 @@ void geomInit(TreeGeom& g, int n, const float* x, const float* y, const float* z
 }
 
 int effectCount() { return (int)(sizeof(kEffects) / sizeof(kEffects[0])); }
+static_assert(sizeof(kEffects) / sizeof(kEffects[0]) <= 32, "the playlist is a 32-bit mask");
+
+uint32_t defaultPlaylist() {
+  uint32_t mask = 0;
+  for (int i = 0; i < effectCount(); i++) {
+    if (kEffects[i]->inCycle()) mask |= 1u << i;
+  }
+  return mask;
+}
 
 Effect* effectAt(int index) {
   if (index < 0 || index >= effectCount()) return nullptr;

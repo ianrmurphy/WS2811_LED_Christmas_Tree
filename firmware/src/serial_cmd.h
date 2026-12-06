@@ -8,6 +8,8 @@
 //   brightness <1-255>     e.g. "brightness 80"
 //   on / off               fade the LEDs on or off
 //   cycle on|off|<secs>    automatic playlist, e.g. "cycle 90"
+//   playlist [...]         show or choose the playlist's effects: "playlist 0 2 5-8",
+//                          "playlist add fire", "playlist remove 4", "playlist default"
 //   wifi                   WiFi status
 //   help                   this list
 //

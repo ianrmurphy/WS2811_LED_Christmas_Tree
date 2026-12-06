@@ -177,3 +177,28 @@ def test_serial_client_writes_frames():
         assert client.ser.read(24 + 30) == pack_frame(rgb)
     finally:
         client.close()
+
+
+def playlist_of(out: str) -> list[int]:
+    """Effect numbers in the last playlist printed."""
+    block = out.rsplit("playlist ", 1)[1].split("\n")[1:]
+    return [int(line.lstrip("> ").split()[0]) for line in block if line.strip() and line.lstrip("> ")[:2].strip().isdigit()]
+
+
+def test_serial_playlist_command(serial_exe):
+    run = lambda text: run_serial(serial_exe, text.encode(), 4096)
+    default = list(range(12))  # every effect except the two tests
+    assert playlist_of(run("playlist\n")) == default
+    assert playlist_of(run("playlist 0 2 5-7\n")) == [0, 2, 5, 6, 7]
+    assert playlist_of(run("playlist fire, candy cane, 11\n")) == [2, 6, 11]
+    assert playlist_of(run("playlist 1 2 3\nplaylist add quadrant, 0\n")) == [0, 1, 2, 3, 13]
+    assert playlist_of(run("playlist remove 4-11\n")) == [0, 1, 2, 3]
+    assert playlist_of(run("playlist 3\nplaylist default\n")) == default
+    out = run("playlist 99\nplaylist\n")
+    assert "isn't an effect number" in out and playlist_of(out) == default
+    out = run("playlist nosuch\n")
+    assert 'no effect "nosuch"' in out
+    out = run("playlist remove 0-13\nplaylist\n")
+    assert "at least one effect" in out and playlist_of(out) == default
+    out = run("playlist 1 2\nlist\n")
+    assert out.count("(not in playlist)") == 12

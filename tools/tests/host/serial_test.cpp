@@ -17,7 +17,7 @@
 
 uint32_t fakeMillis = 0;
 FakeSerial Serial;
-AppSettings settings = {true, 0, 128, true, 60};
+AppSettings settings = {true, 0, 128, true, 60, 0};
 AppStats stats = {};
 
 float frand(float a, float b) { return a + (b - a) * 0.5f; }
@@ -50,6 +50,7 @@ static int live() {
 }
 
 int main(int argc, char** argv) {
+  settings.playlist = defaultPlaylist();
   if (argc > 1 && !strcmp(argv[1], "live")) return live();
   size_t chunk = argc > 1 ? (size_t)atoi(argv[1]) : 64;
   uint32_t gap = argc > 2 ? (uint32_t)atoi(argv[2]) : 1;

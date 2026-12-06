@@ -75,12 +75,13 @@ void startEffect(int index, bool crossfade) {
 }
 
 void cycleTick(uint32_t now) {
-  if (!settings.cycle || stats.streaming || !cur->inCycle()) return;
+  // An effect chosen from outside the playlist stays on until changed.
+  if (!settings.cycle || stats.streaming || !appInPlaylist(settings.effect)) return;
   if (now - lastCycleMs < (uint32_t)settings.cycleSeconds * 1000u) return;
   int n = effectCount(), e = settings.effect;
   for (int k = 0; k < n; k++) {
     e = (e + 1) % n;
-    if (effectAt(e)->inCycle()) break;
+    if (appInPlaylist(e)) break;
   }
   settings.effect = e;
   startEffect(e, true);  // the playlist position isn't worth a flash write
@@ -151,6 +152,11 @@ void loadSettings() {
   settings.brightness = prefs.getUChar("bright", DEFAULT_BRIGHTNESS);
   settings.cycle = prefs.getBool("cycle", true);
   settings.cycleSeconds = prefs.getUShort("cycsec", DEFAULT_CYCLE_SECONDS);
+  // Only a playlist that differs from the default is stored, so new effects
+  // added to the default in later firmware show up without a reset.
+  uint32_t valid = effectCount() >= 32 ? 0xFFFFFFFFu : (1u << effectCount()) - 1u;
+  settings.playlist = prefs.isKey("plist") ? (uint32_t)prefs.getULong("plist", 0) & valid : 0;
+  if (!settings.playlist) settings.playlist = defaultPlaylist();
 }
 
 void saveTick() {
@@ -160,6 +166,11 @@ void saveTick() {
   prefs.putUChar("bright", settings.brightness);
   prefs.putBool("cycle", settings.cycle);
   prefs.putUShort("cycsec", settings.cycleSeconds);
+  if (settings.playlist != defaultPlaylist()) {
+    prefs.putULong("plist", settings.playlist);
+  } else if (prefs.isKey("plist")) {
+    prefs.remove("plist");
+  }
   dirty = false;
 }
 
@@ -276,7 +287,7 @@ void appNextEffect() {
   int n = effectCount(), e = settings.effect;
   for (int k = 0; k < n; k++) {
     e = (e + 1) % n;
-    if (effectAt(e)->inCycle()) break;
+    if (appInPlaylist(e)) break;
   }
   appSelectEffect(e);
 }
