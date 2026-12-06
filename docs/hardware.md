@@ -7,32 +7,33 @@ For a 12V WS2811 strip with 5V data.
 Both boards below have the 3.3V→5V level shifter built in, so the data line
 needs no extra parts.
 
-| | Adafruit Sparkle Motion Stick | QuinLED Dig-Uno v4 |
+| | Adafruit Sparkle Motion | QuinLED Dig-Uno v4 |
 |---|---|---|
-| Firmware environment | `sparkle_motion_stick` | `quinled_dig_uno_v4` |
-| Data pin | GPIO21 | GPIO2 (LED1; LED2 is GPIO4) |
-| Board power | **5V only**, from its USB-A plug | 5–24V, so it runs off the 12V supply |
-| Power supplies | Two: USB 5V for the board, 12V for the strip | One |
+| Firmware environment | `sparkle_motion` | `quinled_dig_uno_v4` |
+| Data pin | GPIO21 (terminal labelled 21; 22 and 19 are spare) | GPIO2 (LED1; LED2 is GPIO4) |
+| Board power | Up to 24V on the barrel jack, so it runs off the 12V supply | 5–24V, so it runs off the 12V supply |
+| Power supplies | One | One |
 
 Any other ESP32 works with the `esp32dev` environment (GPIO16) and a
 74AHCT125 level shifter powered from 5V on the data line.
 
-## Wiring: Sparkle Motion Stick
+## Wiring: Sparkle Motion
 
 ```
-USB charger (5V) ──USB-A──▶ Sparkle Motion Stick ── DATA (GPIO21) ──────────▶ strip DIN
-                                                  └── GND ─────────────┬─────▶ strip GND
-12V PSU ── fused +12V ─────────────────────────────────────────────────┼─────▶ strip +12V (start / middle / end)
-        └── GND ───────────────────────────────────────────────────────┘
-                     Stick's + terminal: leave it unconnected
+12V PSU ──barrel jack (centre +)──▶ Sparkle Motion ── terminal 21: +12V, DATA, GND ──▶ strip start
+   ├── fused +12V and GND ─────────────────────────────────────────────────────────▶ strip middle
+   └── fused +12V and GND ─────────────────────────────────────────────────────────▶ strip end
 ```
 
-- **Never connect the Stick's + terminal to the strip.** It's tied to USB 5V,
-  and 12V there will destroy the board, and possibly whatever is plugged into
-  its USB.
-- Join the grounds: Stick GND, strip GND and 12V PSU ground.
-- For a single mains plug, power the Stick from a 12V-to-USB converter (car
-  type) run off the same PSU.
+- **12V goes into the barrel jack** (2.1 mm, centre positive). The board makes
+  its own 3.3V, and the + on each output terminal carries the 12V on to the strip.
+- **Everything through the board shares one 5 A resettable fuse.** 300 LEDs at
+  full white need 6–7 A, so inject power at the middle and end straight from
+  the PSU, and keep `MAX_MILLIAMPS` at 4000 or less (the default).
+- **USB-C is for programming.** It can stay plugged into your laptop while the
+  12V supply is connected. The board can also take 12V from a USB-C PD
+  supply (set its voltage switch to 12V) instead of the barrel jack.
+- Join all grounds back to the PSU.
 
 ## Wiring: QuinLED Dig-Uno v4
 

@@ -36,7 +36,7 @@ The idea combines two projects:
 ## Getting started
 
 1. **Wire it up.** See [docs/hardware.md](docs/hardware.md). The short version:
-   ESP32 board with a built-in 5V level shifter (Adafruit Sparkle Motion Stick or
+   ESP32 board with a built-in 5V level shifter (Adafruit Sparkle Motion or
    QuinLED Dig-Uno v4), 12V supply to the strip with power injected at the
    start, middle and end, all grounds joined.
 
@@ -47,10 +47,10 @@ The idea combines two projects:
 
 3. **Flash the firmware.** Copy `firmware/include/secrets.example.h` to
    `firmware/include/secrets.h`, add your WiFi details, then build and upload
-   for your board (`sparkle_motion_stick`, `quinled_dig_uno_v4` or `esp32dev`):
+   for your board (`sparkle_motion`, `quinled_dig_uno_v4` or `esp32dev`):
    ```bash
    cd firmware
-   pio run -e sparkle_motion_stick -t upload
+   pio run -e sparkle_motion -t upload
    ```
    Open http://xmastree.local/ (or the IP address shown in `pio device monitor`).
    If it can't join your WiFi, it starts its own network called `XmasTree`
@@ -67,7 +67,7 @@ The idea combines two projects:
    ```bash
    python tools/map_solve.py mapping/ --out coords/tree.csv
    python tools/gen_header.py coords/tree.csv
-   cd firmware && pio run -e sparkle_motion_stick_ota -t upload
+   cd firmware && pio run -e sparkle_motion_ota -t upload
    ```
 
 The effects run on the synthetic coordinates before you map, but they only

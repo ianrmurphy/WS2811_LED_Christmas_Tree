@@ -82,7 +82,7 @@ points coloured by position along the strip:
 
 ```bash
 python tools/gen_header.py coords/tree.csv
-cd firmware && pio run -e sparkle_motion_stick_ota -t upload
+cd firmware && pio run -e sparkle_motion_ota -t upload
 ```
 
 (Use your board's environment; the `_ota` one uploads over WiFi.)
