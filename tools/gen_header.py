@@ -49,6 +49,10 @@ def main() -> None:
     if args.synthetic:
         tree, source = synthetic_tree(args.synthetic), f"synthetic_tree({args.synthetic})"
     elif args.coords:
+        if not Path(args.coords).exists():
+            ap.exit(1, f"{args.coords} doesn't exist yet. Make it by mapping the tree: run map_capture.py\n"
+                       f"for the four views, then: python tools/map_solve.py mapping/ --out {args.coords}\n"
+                       "(see docs/mapping.md)\n")
         tree, source = Tree.load(args.coords), Path(args.coords).name
     else:
         ap.error("give a coordinates file or --synthetic N")

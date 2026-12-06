@@ -43,7 +43,7 @@ class Tree:
         """Read x,y,z rows. Tolerates a header line, brackets and blank lines,
         so Matt's coords files and our own both load."""
         rows = []
-        for line in Path(path).read_text().splitlines():
+        for line in Path(path).read_text(encoding="utf-8-sig").splitlines():
             nums = _NUMBER.findall(line)
             if len(nums) >= 3:
                 rows.append([float(v) for v in nums[-3:]])
