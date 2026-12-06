@@ -1,5 +1,7 @@
 numpy>=1.24
 pillow>=10.0
+# for streaming and mapping over USB (--port)
+pyserial>=3.5
 # only needed for mapping (tools/map_capture.py)
 opencv-python>=4.8
 # for running the tests

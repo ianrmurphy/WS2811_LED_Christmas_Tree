@@ -57,12 +57,15 @@ the chips are arranged.
 
 The firmware estimates current from each frame's pixel values. To tune it,
 set `MA_PER_CHANNEL` in `firmware/include/config.h` or `platformio.ini`.
-To measure it, set brightness to maximum on the web page, then light ten
-pixels at full white from a PC:
+To measure it, set brightness to maximum (web page, or `brightness 255` over
+USB), then light ten pixels at full white from a PC:
 
 ```bash
 python tools/stream.py --host xmastree.local --white 10
 ```
+
+Over USB, use `--port COM5` (your board's port) in place of `--host` and close
+the serial monitor first.
 
 Read the PSU current, subtract the current with everything off, and divide
 by 30 (10 pixels × 3 colours).

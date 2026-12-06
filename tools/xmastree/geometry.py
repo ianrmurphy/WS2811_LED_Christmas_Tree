@@ -98,3 +98,25 @@ def synthetic_tree(
     xyz += rng.normal(0.0, jitter, xyz.shape)
     xyz[:, 2] -= xyz[:, 2].min()
     return Tree(xyz)
+
+
+REPO = Path(__file__).resolve().parents[2]
+TREE_CSV = REPO / "coords" / "tree.csv"
+FIRMWARE_COORDS_H = REPO / "firmware" / "include" / "tree_coords.h"
+
+
+def firmware_led_count(default: int = 300) -> int:
+    """The pixel count the firmware was last generated for (TREE_NUM_LEDS)."""
+    try:
+        m = re.search(r"#define\s+TREE_NUM_LEDS\s+(\d+)", FIRMWARE_COORDS_H.read_text())
+    except OSError:
+        return default
+    return int(m.group(1)) if m else default
+
+
+def default_tree() -> Tree:
+    """coords/tree.csv once the tree has been mapped, else a synthetic spiral
+    with as many pixels as the firmware is built for."""
+    if TREE_CSV.exists():
+        return Tree.load(TREE_CSV)
+    return synthetic_tree(firmware_led_count())

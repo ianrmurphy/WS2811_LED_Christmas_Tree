@@ -100,3 +100,80 @@ def test_parser_rejects_other_commands(build):
     _, _, parser = build
     bad = struct.pack("<HHIQQ", 9, 0, 3, 0, 0) + b"\x00" * 9
     assert run_parser(parser, bad, 64) == ["error"]
+
+
+# ---------------------------------------------------------------- USB serial
+INCLUDE = ROOT / "firmware" / "include"
+
+
+@pytest.fixture(scope="module")
+def serial_exe(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("serial")
+    exe = tmp / "serial_test"
+    subprocess.run(["g++", "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", f"-I{HOST / 'fake_arduino'}",
+                    f"-I{SRC}", f"-I{INCLUDE}", str(HOST / "serial_test.cpp"), str(SRC / "serial_cmd.cpp"),
+                    str(SRC / "effects.cpp"), "-o", str(exe)], check=True)
+    return exe
+
+
+def firmware_leds() -> int:
+    from xmastree.geometry import firmware_led_count
+    return firmware_led_count()
+
+
+def run_serial(exe, data: bytes, chunk: int, gap_ms: int = 1) -> str:
+    return subprocess.run([str(exe), str(chunk), str(gap_ms)], input=data, capture_output=True,
+                          check=True).stdout.decode()
+
+
+def frame_of(n: int, first=(1, 2, 3)) -> bytes:
+    px = np.full((n, 3), 13, np.uint8)  # 13 is a carriage return: must not end a command line
+    px[0] = first
+    return pack_frame(px)
+
+
+def test_serial_frames_and_commands_mix(serial_exe):
+    n = firmware_leds()
+    data = b"effect 2\r\n" + frame_of(n) + b"brightness 80\n" + frame_of(n, (9, 8, 7)) + b"next\r\n"
+    for chunk in (1, 7, 64, 4096):
+        out = run_serial(serial_exe, data, chunk)
+        assert out.count("[frame") == 2, out
+        assert f"[frame {n} 1 2 3]" in out and f"[frame {n} 9 8 7]" in out
+        assert "[effect 2]" in out and "brightness 80/255" in out and "[next]" in out
+        assert "unknown command" not in out
+
+
+def test_serial_frame_drops_half_typed_command(serial_exe):
+    n = firmware_leds()
+    out = run_serial(serial_exe, b"eff" + frame_of(n) + b"wifi\n", 5)
+    assert f"[frame {n} 1 2 3]" in out and "[wifi]" in out and "unknown command" not in out
+
+
+def test_serial_oversized_frame_is_capped(serial_exe):
+    n = firmware_leds()
+    out = run_serial(serial_exe, frame_of(n + 50) + b"on\n", 33)
+    assert f"[frame {n} 1 2 3]" in out and "[power 1]" in out
+
+
+def test_serial_gives_up_on_a_truncated_frame(serial_exe):
+    n = firmware_leds()
+    data = frame_of(n)[:40]
+    out = run_serial(serial_exe, data + b"wifi\n", 40, gap_ms=600)  # 600 ms silence after the half frame
+    assert "[frame" not in out and "[wifi]" in out
+
+
+def test_serial_client_writes_frames():
+    serial = pytest.importorskip("serial")  # noqa: F841
+    from xmastree.link import SerialClient
+    rgb = np.arange(30, dtype=np.uint8).reshape(10, 3)
+    client = SerialClient("loop://", reset_wait=0)
+    client.connect()
+    try:
+        client.ser.write(b"boot noise")  # comes straight back on loop://
+        client.send(rgb)                  # drains the noise and its own echo
+        assert client.ser.in_waiting == 0
+        client.ser.timeout = 1
+        client.ser.write(pack_frame(rgb))
+        assert client.ser.read(24 + 30) == pack_frame(rgb)
+    finally:
+        client.close()

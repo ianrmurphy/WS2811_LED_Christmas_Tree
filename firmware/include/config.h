@@ -49,6 +49,13 @@
 #define POWER_FADE_MS 1000    // fade in/out when switched on/off
 #define DEFAULT_CYCLE_SECONDS 60
 
+// ---------------------------------------------------------------- USB
+// Serial monitor and USB frame streaming speed. If you change it, change
+// monitor_speed in platformio.ini and pass --baud to the Python tools.
+#ifndef SERIAL_BAUD
+#define SERIAL_BAUD 115200
+#endif
+
 // ---------------------------------------------------------------- network
 // Set to 0 (e.g. -DNETWORK_ENABLED=0 in platformio.ini) to turn WiFi off
 // completely and control the tree over USB only (see firmware/src/serial_cmd.h).

@@ -27,7 +27,7 @@ The idea combines two projects:
 | `tools/map_capture.py`, `tools/map_solve.py` | Map the tree with a webcam: light each LED, find it in four views, solve for 3D positions. |
 | `tools/gen_header.py` | Put the mapped coordinates into the firmware. |
 | `tools/preview.py` | Render effects to a GIF or contact sheet without the tree. |
-| `tools/stream.py` | Run the Python effects on a PC and stream them to the tree. |
+| `tools/stream.py` | Run the Python effects on a PC and stream them to the tree (WiFi or USB). |
 | `tools/csv_tools.py` | Export, remap and play animations in Matt's CSV format, including ones made for his 500-LED tree. |
 | `tools/xmastree/` | The Python package behind the tools: geometry, effects, mapping, protocol. |
 | `coords/synthetic_300.csv` | Placeholder coordinates (a strip spiralled round a cone). The firmware uses these until you map your tree. |
@@ -100,6 +100,17 @@ as a small JSON API (see `firmware/src/webui.h`), for home automation.
 and type `help`. Commands include `list`, `effect candy cane`,
 `brightness 80`, `on`, `off` and `cycle 90`. To turn WiFi off completely,
 build the `sparkle_motion_usb` environment.
+
+The Python tools work over USB too: give them the serial port with `--port`
+instead of `--host`, after closing the serial monitor. For example:
+
+```bash
+python tools/map_capture.py --port COM5 --view 0
+```
+
+```bash
+python tools/stream.py --port /dev/ttyUSB0 --effect fire
+```
 
 ## Writing new effects
 

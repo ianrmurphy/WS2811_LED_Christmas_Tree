@@ -6,12 +6,24 @@
 #include "app.h"
 #include "config.h"
 #include "effects.h"
+#include "frame_parser.h"
+#include "stream.h"
 
 namespace {
 
 char line[64];
 size_t len = 0;
 bool lastWasCR = false;
+
+// Binary frames on the same port.
+uint8_t rawFrame[NUM_LEDS * 3];
+bool inFrame = false, frameDone = false;
+uint32_t lastByteMs = 0;
+void onSerialFrame(const uint8_t* rgb, uint32_t count, void*) {
+  streamAcceptFrame(rgb, count);
+  frameDone = true;
+}
+FrameParser frameParser(rawFrame, NUM_LEDS, onSerialFrame, nullptr);
 
 // Lower case with spaces, hyphens and underscores removed, for name matching.
 void squash(const char* in, char* out, size_t outSize) {
@@ -155,11 +167,31 @@ void run(char* cmdline) {
 
 }  // namespace
 
-void serialBegin() { Serial.println("Type help for commands (USB serial, 115200 baud)."); }
+void serialBegin() { Serial.printf("Type help for commands (USB serial, %d baud).\n", SERIAL_BAUD); }
 
 void serialPoll() {
+  if (inFrame && millis() - lastByteMs > 500) {  // half a frame then silence: give up on it
+    inFrame = false;
+    frameParser.reset();
+  }
   while (Serial.available() > 0) {
-    char c = (char)Serial.read();
+    int ci = Serial.read();
+    if (ci < 0) break;
+    lastByteMs = millis();
+    if (inFrame || ci == FrameParser::CMD_PIXELDATA64) {  // 0x03 can't be typed: a frame starts
+      if (!inFrame) len = 0;                                // drop any half-typed command
+      inFrame = true;
+      frameDone = false;
+      uint8_t b = (uint8_t)ci;
+      if (!frameParser.feed(&b, 1)) {
+        frameParser.reset();
+        inFrame = false;
+      } else if (frameDone) {
+        inFrame = false;
+      }
+      continue;
+    }
+    char c = (char)ci;
     if (c == '\n' && lastWasCR) {  // CR LF counts as one line end
       lastWasCR = false;
       continue;

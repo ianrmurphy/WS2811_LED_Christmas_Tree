@@ -1,12 +1,13 @@
 # Mapping the tree
 
 The goal is a file with each LED's 3D position, `coords/tree.csv`. It takes
-about ten minutes with a webcam and a laptop on the same WiFi as the tree.
+about ten minutes with a webcam and a laptop, connected to the tree over WiFi
+or with the USB cable.
 
 ## How it works
 
-The laptop streams frames to the tree (the same socket the stream tools
-use), lighting one LED at a time, and finds the brightest spot in each
+The laptop streams frames to the tree (over WiFi, or over USB with
+`--port`), lighting one LED at a time, and finds the brightest spot in each
 webcam image. Doing that from four sides gives each LED's position from the
 front and from the side. This is the method from Matt Parker's xmastree
 projects.
@@ -49,6 +50,34 @@ python tools/map_capture.py --host xmastree.local --view 90
 
 Repeat for `--view 180` and `--view 270`.
 
+### Over USB instead of WiFi
+
+Plug the board into the laptop and use `--port` with its serial port in
+place of `--host`:
+
+```bash
+python tools/map_capture.py --port COM5 --view 0
+```
+
+On Linux the port is usually `/dev/ttyUSB0` or `/dev/ttyACM0`, on macOS
+`/dev/cu.usbserial-...` or `/dev/cu.wchusbserial...`. Use the same port
+`pio device monitor` uses. To list them:
+
+```bash
+python -m serial.tools.list_ports
+```
+
+- **Close `pio device monitor` first.** Only one program can have the port
+  open, and you'll get "could not open" otherwise.
+- The tool waits 2 seconds after opening the port, because some boards reset
+  when the port opens.
+- USB runs at 115200 baud, enough for about 35 frames a second at 100 pixels.
+  Mapping needs far fewer than that.
+- The lights stay under the laptop's control while frames arrive and go back
+  to the normal effect 1.5 seconds after the last one.
+
+Any of the firmware builds works, including `sparkle_motion_usb` with WiFi off.
+
 Each run takes about a minute. It writes `mapping/view_<angle>.csv` and
 `mapping/view_<angle>.jpg`. Look at the JPG: green circles are LEDs seen
 clearly, red ones were dim (probably behind branches). Plenty of red is
@@ -56,7 +85,8 @@ normal, since every LED only needs to be seen clearly from one side.
 
 Useful options:
 
-- `--leds 100` if your strip has one chip per three LEDs.
+- `--leds 100` to set the pixel count. It defaults to the count the firmware
+  was built for (`TREE_NUM_LEDS` in `firmware/include/tree_coords.h`).
 - `--camera 1` to choose a different webcam.
 - `--settle 0.2` if spots are smeared or picked up from the previous LED (a slow camera).
 - `--level 255` if spots are too faint; `--level 80` if they bloom into big blobs.

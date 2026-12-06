@@ -296,7 +296,8 @@ void appSettingsChanged() {
 
 // ------------------------------------------------------------ Arduino
 void setup() {
-  Serial.begin(115200);
+  Serial.setRxBufferSize(4096);  // room for streamed frames while a frame renders
+  Serial.begin(SERIAL_BAUD);
   for (int i = 0; i < 1024; i++) gammaLut[i] = (uint8_t)lroundf(255.f * powf(i / 1023.f, GAMMA));
   geomInit(geom, NUM_LEDS, TREE_X, TREE_Y, TREE_Z);
 

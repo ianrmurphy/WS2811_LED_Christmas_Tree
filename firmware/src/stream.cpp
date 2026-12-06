@@ -16,7 +16,13 @@ Col frame[NUM_LEDS];
 uint32_t lastFrameMs = 0;
 bool haveFrame = false;
 
-void onFrame(const uint8_t* rgb, uint32_t count, void*) {
+void onFrame(const uint8_t* rgb, uint32_t count, void*) { streamAcceptFrame(rgb, count); }
+
+FrameParser parser(rawFrame, NUM_LEDS, onFrame, nullptr);
+
+}  // namespace
+
+void streamAcceptFrame(const uint8_t* rgb, uint32_t count) {
   for (uint32_t i = 0; i < NUM_LEDS; i++) {
     if (i < count) {
       frame[i] = {rgb[3 * i] / 255.f, rgb[3 * i + 1] / 255.f, rgb[3 * i + 2] / 255.f};
@@ -28,10 +34,6 @@ void onFrame(const uint8_t* rgb, uint32_t count, void*) {
   haveFrame = true;
   stats.streamFrames++;
 }
-
-FrameParser parser(rawFrame, NUM_LEDS, onFrame, nullptr);
-
-}  // namespace
 
 void streamBegin() {
   server.begin();

@@ -12,6 +12,11 @@
 //   help                   this list
 //
 // Changes are saved to flash, as with the web page.
+//
+// The same port also accepts binary NightDriver frames (see frame_parser.h),
+// so the mapping and streaming tools work over USB: run them with
+// --port COM5 (or /dev/ttyUSB0) instead of --host. A frame starts with the
+// byte 0x03, which can't be typed, so frames and typed commands don't mix up.
 #pragma once
 
 void serialBegin();

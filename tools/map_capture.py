@@ -9,6 +9,12 @@ Run once per view. Between runs, turn the tree a quarter turn ANTICLOCKWISE
     python tools/map_capture.py --host xmastree.local --view 180
     python tools/map_capture.py --host xmastree.local --view 270
 
+Without WiFi, use the USB cable instead of --host (close the serial monitor
+first, as only one program can use the port):
+
+    python tools/map_capture.py --port COM5 --view 0            # Windows
+    python tools/map_capture.py --port /dev/ttyUSB0 --view 0    # Linux/macOS
+
 Each run writes mapping/view_<angle>.csv (LED index, pixel position, brightness)
 and mapping/view_<angle>.jpg (the detected points drawn on a photo, so you can
 check them). Then run map_solve.py.
@@ -26,6 +32,8 @@ from pathlib import Path
 
 import numpy as np
 
+from xmastree.geometry import firmware_led_count
+from xmastree.link import add_link_args, describe, open_link
 from xmastree.mapping import SimRig, save_view
 
 
@@ -75,8 +83,9 @@ class SimSetup:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--view", type=int, required=True, choices=[0, 90, 180, 270])
-    ap.add_argument("--host", default="xmastree.local", help="tree's address")
-    ap.add_argument("--leds", type=int, default=300, help="number of addressable pixels")
+    add_link_args(ap)
+    ap.add_argument("--leds", type=int, default=firmware_led_count(),
+                    help="number of addressable pixels (default %(default)s, from the firmware)")
     ap.add_argument("--camera", type=int, default=0, help="OpenCV camera index")
     ap.add_argument("--exposure", type=float, help="manual exposure value (driver specific, e.g. -6)")
     ap.add_argument("--level", type=int, default=160, help="brightness of the lit LED, 0-255")
@@ -96,8 +105,8 @@ def main() -> None:
         sim = SimSetup(n, args.view)
         send, gray, settle, close = sim.send, sim.gray, 0.0, (lambda: None)
     else:
-        from xmastree.nightdriver import NightDriverClient
-        client = NightDriverClient(args.host)
+        client = open_link(args)
+        print(f"connecting to {describe(args)}")
         client.connect()
         cam = Camera(args.camera, args.exposure, cv2)
         send, gray, settle, close = client.send, cam.gray, args.settle, client.close

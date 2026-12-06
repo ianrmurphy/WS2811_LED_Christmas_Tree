@@ -11,6 +11,7 @@
     python tools/csv_tools.py export --effect "Candy Cane" --seconds 10 --out candy.csv
     python tools/csv_tools.py remap fire.csv --from-coords coords_2021.csv --to-coords coords/tree.csv --out fire_ours.csv
     python tools/csv_tools.py play fire_ours.csv --host xmastree.local --fps 30
+    python tools/csv_tools.py play fire_ours.csv --port COM5 --fps 25     # over USB
 """
 from __future__ import annotations
 
@@ -20,7 +21,8 @@ import time
 import numpy as np
 
 from xmastree.effects import by_name
-from xmastree.geometry import Tree, synthetic_tree
+from xmastree.geometry import Tree, default_tree
+from xmastree.link import add_link_args
 
 
 def write_csv(path, frames: np.ndarray) -> None:
@@ -68,7 +70,7 @@ def nearest_map(src: Tree, dst: Tree) -> np.ndarray:
 
 
 def cmd_export(args) -> None:
-    tree = Tree.load(args.coords) if args.coords else synthetic_tree(300)
+    tree = Tree.load(args.coords) if args.coords else default_tree()
     eff, dt = by_name(args.effect)(tree, seed=1), 1.0 / args.fps
     frames = np.array([np.clip(np.rint(eff.frame(k * dt, dt) * 255), 0, 255)
                        for k in range(int(args.seconds * args.fps))], dtype=np.uint8)
@@ -86,10 +88,10 @@ def cmd_remap(args) -> None:
 
 
 def cmd_play(args) -> None:
-    from xmastree.nightdriver import NightDriverClient
+    from xmastree.link import open_link
     frames = read_csv(args.csv)
     period = 1.0 / args.fps
-    with NightDriverClient(args.host) as client:
+    with open_link(args) as client:
         print(f"playing {len(frames)} frames of {frames.shape[1]} LEDs at {args.fps} fps (Ctrl+C to stop)")
         try:
             while True:
@@ -109,7 +111,7 @@ def main() -> None:
 
     e = sub.add_parser("export", help="render an effect to CSV")
     e.add_argument("--effect", required=True)
-    e.add_argument("--coords", help="x,y,z file (default: synthetic spiral)")
+    e.add_argument("--coords", help="x,y,z file (default: coords/tree.csv if mapped, else a synthetic spiral)")
     e.add_argument("--seconds", type=float, default=10)
     e.add_argument("--fps", type=float, default=30)
     e.add_argument("--out", required=True)
@@ -124,7 +126,7 @@ def main() -> None:
 
     p = sub.add_parser("play", help="stream a CSV to the tree")
     p.add_argument("csv")
-    p.add_argument("--host", default="xmastree.local")
+    add_link_args(p)
     p.add_argument("--fps", type=float, default=30)
     p.add_argument("--once", dest="loop", action="store_false", help="play once instead of looping")
     p.set_defaults(fn=cmd_play)

@@ -7,20 +7,21 @@ sheet with one frame of every effect.
     python tools/preview.py --sheet docs/img/effects.png
     python tools/preview.py --coords coords/tree.csv --effect fire --out fire.gif
 
-Without --coords a synthetic 300-LED spiral is used.
+Without --coords, coords/tree.csv is used once you've mapped the tree, else a
+synthetic spiral with the firmware's pixel count.
 """
 from __future__ import annotations
 
 import argparse
 
 from xmastree.effects import EFFECTS, by_name
-from xmastree.geometry import Tree, synthetic_tree
+from xmastree.geometry import Tree, default_tree
 from xmastree.render import Renderer, contact_sheet
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--coords", help="x,y,z file (default: synthetic spiral)")
+    ap.add_argument("--coords", help="x,y,z file (default: coords/tree.csv if mapped, else a synthetic spiral)")
     ap.add_argument("--effect", default="all", help='effect name, or "all" (default)')
     ap.add_argument("--seconds", type=float, default=6.0, help="length per effect")
     ap.add_argument("--fps", type=float, default=20.0)
@@ -30,7 +31,7 @@ def main() -> None:
     ap.add_argument("--sheet", help="write a PNG contact sheet of all effects instead of a GIF")
     args = ap.parse_args()
 
-    tree = Tree.load(args.coords) if args.coords else synthetic_tree(300)
+    tree = Tree.load(args.coords) if args.coords else default_tree()
     w, h = (int(v) for v in args.size.lower().split("x"))
     ren = Renderer(tree, w, h)
 
