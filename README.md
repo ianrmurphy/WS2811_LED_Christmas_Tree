@@ -31,7 +31,7 @@ The idea combines two projects:
 | `tools/csv_tools.py` | Export, remap and play animations in Matt's CSV format, including ones made for his 500-LED tree. |
 | `tools/xmastree/` | The Python package behind the tools: geometry, effects, mapping, protocol. |
 | `coords/synthetic_300.csv` | Placeholder coordinates (a strip spiralled round a cone). The firmware uses these until you map your tree. |
-| `docs/` | [Hardware and wiring](docs/hardware.md), [mapping step by step](docs/mapping.md). |
+| `docs/` | [Hardware and wiring](docs/hardware.md), [installing PlatformIO](docs/platformio.md), [mapping step by step](docs/mapping.md). |
 
 ## Getting started
 
@@ -40,7 +40,8 @@ The idea combines two projects:
    QuinLED Dig-Uno v4), 12V supply to the strip with power injected at the
    start, middle and end, all grounds joined.
 
-2. **Install the tools.** You need [PlatformIO](https://platformio.org/install/cli) and Python 3.10+:
+2. **Install the tools.** You need PlatformIO (step-by-step guide:
+   [docs/platformio.md](docs/platformio.md)) and Python 3.10+:
    ```bash
    pip install -r tools/requirements.txt
    ```
