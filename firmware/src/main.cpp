@@ -163,10 +163,38 @@ void saveTick() {
 }
 
 // ------------------------------------------------------------ network
+const char* staStatusText() {
+  switch (WiFi.status()) {
+    case WL_CONNECTED: return "connected";
+    case WL_NO_SSID_AVAIL: return "network not found (the ESP32 needs 2.4 GHz WiFi; check the name)";
+    case WL_CONNECT_FAILED: return "connection refused (check the password)";
+    case WL_CONNECTION_LOST: return "connection lost";
+    case WL_IDLE_STATUS: return "trying to connect";
+    default: return "not connected";
+  }
+}
+
+// Printed at boot, on every change, and whenever you press Enter in the serial monitor.
+void printWifiStatus() {
+  if (!strlen(WIFI_SSID)) {
+    Serial.println("WiFi: no network set (create firmware/include/secrets.h)");
+  } else if (WiFi.status() == WL_CONNECTED) {
+    Serial.printf("WiFi: connected to \"%s\", signal %d dBm\n", WIFI_SSID, (int)WiFi.RSSI());
+    Serial.printf("      open http://%s.local/ or http://%s/\n", HOSTNAME, WiFi.localIP().toString().c_str());
+  } else {
+    Serial.printf("WiFi: \"%s\": %s\n", WIFI_SSID, staStatusText());
+  }
+  if (apStarted) {
+    Serial.printf("      own network \"%s\" (password \"%s\") is on: join it and open http://%s/\n", AP_SSID,
+                  AP_PASSWORD, WiFi.softAPIP().toString().c_str());
+  }
+}
+
 void startAp() {
   WiFi.mode(strlen(WIFI_SSID) ? WIFI_AP_STA : WIFI_AP);
   WiFi.softAP(AP_SSID, AP_PASSWORD);
   apStarted = true;
+  printWifiStatus();
 }
 
 void stopAp() {
@@ -195,8 +223,17 @@ void wifiTick() {
   bool haveSsid = strlen(WIFI_SSID) > 0;
   bool sta = haveSsid && WiFi.status() == WL_CONNECTED;
   if (sta) lastStaOkMs = now;
+  static bool wasSta = false;
+  if (sta != wasSta) {
+    wasSta = sta;
+    printWifiStatus();
+  }
   if (!apStarted && !sta && (!haveSsid || now - lastStaOkMs > WIFI_CONNECT_TIMEOUT_MS)) startAp();
   if (apStarted && sta) stopAp();
+  if (Serial.available()) {
+    while (Serial.available()) Serial.read();
+    printWifiStatus();
+  }
   if (!netStarted && (sta || apStarted)) startServices();
   if (netStarted) {
     ArduinoOTA.handle();
@@ -263,6 +300,9 @@ void setup() {
   if (strlen(WIFI_SSID)) WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   Serial.printf("\nXmas tree: %d LEDs on GPIO %d, %d effects\n", NUM_LEDS, LED_DATA_PIN, effectCount());
+  if (strlen(WIFI_SSID)) Serial.printf("WiFi: joining \"%s\"...\n", WIFI_SSID);
+  else printWifiStatus();
+  Serial.println("(press Enter at any time to show the WiFi status)");
   lastFrameMs = millis();
 }
 
