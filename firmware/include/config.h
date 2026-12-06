@@ -50,6 +50,11 @@
 #define DEFAULT_CYCLE_SECONDS 60
 
 // ---------------------------------------------------------------- network
+// Set to 0 (e.g. -DNETWORK_ENABLED=0 in platformio.ini) to turn WiFi off
+// completely and control the tree over USB only (see firmware/src/serial_cmd.h).
+#ifndef NETWORK_ENABLED
+#define NETWORK_ENABLED 1
+#endif
 #ifndef HOSTNAME
 #define HOSTNAME "xmastree"  // web page at http://xmastree.local/
 #endif

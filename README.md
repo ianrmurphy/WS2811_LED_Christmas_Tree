@@ -96,6 +96,11 @@ The web page lets you pick an effect, set the brightness, switch on and off,
 and choose how often the playlist moves on. The same controls are available
 as a small JSON API (see `firmware/src/webui.h`), for home automation.
 
+**Without WiFi:** the same controls work over USB. Run `pio device monitor`
+and type `help`. Commands include `list`, `effect candy cane`,
+`brightness 80`, `on`, `off` and `cycle 90`. To turn WiFi off completely,
+build the `sparkle_motion_usb` environment.
+
 ## Writing new effects
 
 Effects are easiest to develop in Python and then port:

@@ -15,6 +15,7 @@
 #include "app.h"
 #include "config.h"
 #include "effects.h"
+#include "serial_cmd.h"
 #include "stream.h"
 #include "tree_coords_data.h"
 #include "webui.h"
@@ -230,10 +231,6 @@ void wifiTick() {
   }
   if (!apStarted && !sta && (!haveSsid || now - lastStaOkMs > WIFI_CONNECT_TIMEOUT_MS)) startAp();
   if (apStarted && sta) stopAp();
-  if (Serial.available()) {
-    while (Serial.available()) Serial.read();
-    printWifiStatus();
-  }
   if (!netStarted && (sta || apStarted)) startServices();
   if (netStarted) {
     ArduinoOTA.handle();
@@ -275,6 +272,23 @@ void appSelectEffect(int index) {
 
 void appSetPower(bool on) { settings.power = on; }
 
+void appNextEffect() {
+  int n = effectCount(), e = settings.effect;
+  for (int k = 0; k < n; k++) {
+    e = (e + 1) % n;
+    if (effectAt(e)->inCycle()) break;
+  }
+  appSelectEffect(e);
+}
+
+void appPrintNetworkStatus() {
+#if NETWORK_ENABLED
+  printWifiStatus();
+#else
+  Serial.println("WiFi: turned off in this build (NETWORK_ENABLED=0)");
+#endif
+}
+
 void appSettingsChanged() {
   dirty = true;
   dirtyMs = millis();
@@ -293,21 +307,29 @@ void setup() {
   loadSettings();
   startEffect(settings.effect, false);
 
+  Serial.printf("\nXmas tree: %d LEDs on GPIO %d, %d effects\n", NUM_LEDS, LED_DATA_PIN, effectCount());
+#if NETWORK_ENABLED
   WiFi.persistent(false);
   WiFi.setHostname(HOSTNAME);
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);  // lower latency for streamed frames
-  if (strlen(WIFI_SSID)) WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
-  Serial.printf("\nXmas tree: %d LEDs on GPIO %d, %d effects\n", NUM_LEDS, LED_DATA_PIN, effectCount());
-  if (strlen(WIFI_SSID)) Serial.printf("WiFi: joining \"%s\"...\n", WIFI_SSID);
-  else printWifiStatus();
-  Serial.println("(press Enter at any time to show the WiFi status)");
+  if (strlen(WIFI_SSID)) {
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    Serial.printf("WiFi: joining \"%s\"...\n", WIFI_SSID);
+  }
+#else
+  WiFi.mode(WIFI_OFF);
+  Serial.println("WiFi: off (NETWORK_ENABLED=0)");
+#endif
+  serialBegin();
   lastFrameMs = millis();
 }
 
 void loop() {
+#if NETWORK_ENABLED
   wifiTick();
+#endif
+  serialPoll();
   scheduleTick();
   saveTick();
 

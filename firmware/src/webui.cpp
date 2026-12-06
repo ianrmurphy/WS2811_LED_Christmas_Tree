@@ -125,13 +125,7 @@ void handleSet() {
 }
 
 void handleNext() {
-  int n = effectCount();
-  int e = settings.effect;
-  for (int k = 0; k < n; k++) {
-    e = (e + 1) % n;
-    if (effectAt(e)->inCycle()) break;
-  }
-  appSelectEffect(e);
+  appNextEffect();
   sendState();
 }
 

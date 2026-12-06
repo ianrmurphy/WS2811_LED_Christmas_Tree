@@ -22,4 +22,6 @@ extern AppStats stats;
 
 void appSelectEffect(int index);  // crossfades to the effect and saves the choice
 void appSetPower(bool on);
+void appNextEffect();             // next effect in the playlist
+void appPrintNetworkStatus();     // WiFi status to the serial port
 void appSettingsChanged();        // save to flash shortly (debounced)
