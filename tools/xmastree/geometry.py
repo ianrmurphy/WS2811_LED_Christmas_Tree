@@ -103,6 +103,37 @@ def synthetic_tree(
 REPO = Path(__file__).resolve().parents[2]
 TREE_CSV = REPO / "coords" / "tree.csv"
 FIRMWARE_COORDS_H = REPO / "firmware" / "include" / "tree_coords.h"
+FIRMWARE_CONFIG_H = REPO / "firmware" / "include" / "config.h"
+
+
+def strip_lengths() -> list[int]:
+    """Pixels on each strip, from STRIP1_LEDS and STRIP2_LEDS in the firmware's
+    config.h (empty if they aren't there)."""
+    try:
+        text = FIRMWARE_CONFIG_H.read_text()
+    except OSError:
+        return []
+    out = []
+    for k in (1, 2):
+        m = re.search(rf"#define\s+STRIP{k}_LEDS\s+(\d+)", text)
+        if m and int(m.group(1)) > 0:
+            out.append(int(m.group(1)))
+    return out
+
+
+def pad_tree(tree: Tree, n: int) -> Tree:
+    """Add placeholder positions for pixels n_mapped..n-1 (e.g. a new strip
+    that hasn't been mapped yet): a spiral up the same cone, half a turn out of
+    step with the mapped LEDs. Map the tree again for real positions."""
+    extra = n - tree.n
+    if extra <= 0:
+        return tree
+    th = np.unwrap(tree.theta)
+    turns = max(1.0, abs(th[-1] - th[0]) / (2 * np.pi)) if tree.n > 1 else 5.0
+    radius = float(np.percentile(tree.r, 90)) if tree.n else 1.0
+    spiral = synthetic_tree(extra, height=max(tree.zmax, 0.5), turns=turns, seed=2).xyz
+    spiral[:, :2] *= -radius  # half a turn round, scaled to the mapped tree's width
+    return Tree(np.vstack([tree.xyz, spiral]))
 
 
 def firmware_led_count(default: int = 300) -> int:
@@ -115,8 +146,10 @@ def firmware_led_count(default: int = 300) -> int:
 
 
 def default_tree() -> Tree:
-    """coords/tree.csv once the tree has been mapped, else a synthetic spiral
-    with as many pixels as the firmware is built for."""
+    """coords/tree.csv once the tree has been mapped, else a synthetic spiral,
+    with as many pixels as the firmware is built for (pixels the file doesn't
+    cover get placeholder positions)."""
+    n = firmware_led_count()
     if TREE_CSV.exists():
-        return Tree.load(TREE_CSV)
-    return synthetic_tree(firmware_led_count())
+        return pad_tree(Tree.load(TREE_CSV), n)
+    return synthetic_tree(n)

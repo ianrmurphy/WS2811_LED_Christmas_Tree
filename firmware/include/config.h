@@ -10,6 +10,16 @@
 // three LEDs, 300 LEDs is 100 pixels: map and generate coordinates for 100.
 #define NUM_LEDS TREE_NUM_LEDS
 
+// Pixels on each strip. Pixels 0..STRIP1_LEDS-1 are the first strip, the rest
+// the second. The second strip can be chained on the end of the first (its
+// DATA IN wired to the first strip's DATA OUT) or plugged into a second output
+// (LED_DATA_PIN_2, set per board in platformio.ini): the firmware drives both
+// at once, so either wiring works. Set STRIP2_LEDS to 0 for one strip.
+// The tools read these two lines, so change them here rather than with -D.
+// After changing them: python tools/gen_header.py coords/tree.csv
+#define STRIP1_LEDS 100
+#define STRIP2_LEDS 100
+
 #ifndef LED_DATA_PIN
 #define LED_DATA_PIN 16
 #endif
@@ -38,6 +48,11 @@
 #endif
 
 // ---------------------------------------------------------------- look
+// Scales every frame's brightness on top of the brightness setting, e.g. 0.5
+// for half brightness while testing. Set in platformio.ini.
+#ifndef BRIGHTNESS_SCALE
+#define BRIGHTNESS_SCALE 1.0f
+#endif
 #ifndef DEFAULT_BRIGHTNESS
 #define DEFAULT_BRIGHTNESS 128  // 0-255, changeable from the web page
 #endif

@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+from xmastree.geometry import strip_lengths
 from xmastree.mapping import load_views, solve
 
 
@@ -54,7 +55,12 @@ def main() -> None:
                     help="ignore detections dimmer than this fraction of the median (default 0.35)")
     args = ap.parse_args()
 
-    tree, report = solve(load_views(args.folder), min_peak_frac=args.min_brightness, mirror=args.mirror)
+    views = load_views(args.folder)
+    strips = strip_lengths()  # from firmware/include/config.h
+    n = max(len(v) for v in views.values())
+    if len(strips) > 1 and sum(strips) != n:
+        print(f"note: the views have {n} LEDs but config.h says strips of {strips}; treating them as one strip")
+    tree, report = solve(views, min_peak_frac=args.min_brightness, mirror=args.mirror, strips=strips)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tree.save(out)

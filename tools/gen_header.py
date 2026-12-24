@@ -4,6 +4,10 @@
     python tools/gen_header.py coords/tree.csv          # your mapped tree
     python tools/gen_header.py --synthetic 300          # placeholder spiral
 
+The LED count is STRIP1_LEDS + STRIP2_LEDS from firmware/include/config.h
+(or --leds). If the file has fewer rows, say after adding a second strip, the
+extra pixels get placeholder positions until you map the tree again.
+
 Writes firmware/include/tree_coords.h (LED count) and tree_coords_data.h
 (positions). Rebuild and upload the firmware afterwards.
 """
@@ -12,7 +16,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from xmastree.geometry import Tree, synthetic_tree
+from xmastree.geometry import Tree, pad_tree, strip_lengths, synthetic_tree
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "firmware" / "include"
@@ -44,6 +48,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("coords", nargs="?", help="x,y,z per line (output of map_solve.py)")
     ap.add_argument("--synthetic", type=int, metavar="N", help="use a synthetic spiral of N LEDs instead")
+    ap.add_argument("--leds", type=int, default=sum(strip_lengths()) or None,
+                    help="total pixels (default: STRIP1_LEDS + STRIP2_LEDS from config.h, %(default)s)")
     ap.add_argument("--out-dir", type=Path, default=OUT_DIR)
     args = ap.parse_args()
     if args.synthetic:
@@ -54,6 +60,14 @@ def main() -> None:
                        f"for the four views, then: python tools/map_solve.py mapping/ --out {args.coords}\n"
                        "(see docs/mapping.md)\n")
         tree, source = Tree.load(args.coords), Path(args.coords).name
+        if args.leds and tree.n > args.leds:
+            ap.exit(1, f"{args.coords} has {tree.n} LEDs but the firmware is set up for {args.leds}\n"
+                       "(STRIP1_LEDS + STRIP2_LEDS in firmware/include/config.h, or --leds)\n")
+        if args.leds and tree.n < args.leds:
+            print(f"{args.coords} has {tree.n} LEDs; pixels {tree.n}-{args.leds - 1} get placeholder "
+                  "positions until you map the tree again")
+            source += f" + {args.leds - tree.n} placeholder positions"
+            tree = pad_tree(tree, args.leds)
     else:
         ap.error("give a coordinates file or --synthetic N")
     write_headers(tree, source, args.out_dir)

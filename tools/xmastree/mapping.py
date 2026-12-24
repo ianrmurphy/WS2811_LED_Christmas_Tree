@@ -97,11 +97,37 @@ def _fill_gaps(P: np.ndarray, bad: np.ndarray) -> np.ndarray:
     return np.stack([np.interp(idx, good, P[good, k]) for k in range(3)], axis=1)
 
 
+def _segments(n: int, strips) -> list[tuple[int, int]]:
+    """(start, end) index ranges of each strip; one range if strips don't add up to n."""
+    if strips and sum(strips) == n:
+        starts = np.cumsum([0] + list(strips))
+        return [(int(a), int(b)) for a, b in zip(starts[:-1], starts[1:])]
+    return [(0, n)]
+
+
+def _fill_gaps_by_strip(P: np.ndarray, bad: np.ndarray, segs) -> np.ndarray:
+    """_fill_gaps within each strip, so a missing LED isn't placed between the
+    end of one strip and the start of the next."""
+    out = P.copy()
+    for a, b in segs:
+        if (~bad[a:b]).any():
+            out[a:b] = _fill_gaps(P[a:b], bad[a:b])
+        else:  # a whole strip unseen: fall back to filling across strips
+            out[a:b] = _fill_gaps(P, bad)[a:b]
+    return out
+
+
 def solve(views: dict[int, np.ndarray], min_peak_frac: float = 0.35, outlier_pitches: float = 4.0,
-          mirror: bool = False) -> tuple[Tree, SolveReport]:
+          mirror: bool = False, strips=None) -> tuple[Tree, SolveReport]:
     """views: {angle: (n,3) array of u, v, peak} for angles 0, 90, 180, 270
-    (missing views are allowed but give worse results)."""
+    (missing views are allowed but give worse results). strips: pixels on each
+    strip (e.g. [100, 100]), so the spacing check doesn't run across the jump
+    from the end of one strip to the start of the next."""
     n = max(len(v) for v in views.values())
+    segs = _segments(n, strips)
+    seg_of = np.zeros(n, int)
+    for k, (a, b) in enumerate(segs):
+        seg_of[a:b] = k
     rep = SolveReport(n=n)
     u, v, w = {}, {}, {}
     for a in VIEWS:
@@ -129,17 +155,18 @@ def solve(views: dict[int, np.ndarray], min_peak_frac: float = 0.35, outlier_pit
 
     bad = np.isnan(P).any(axis=1)
     rep.never_seen = int(bad.sum())
-    P = _fill_gaps(P, bad)
+    P = _fill_gaps_by_strip(P, bad, segs)
 
     # strip constraint: compare each LED with the median of its neighbours
-    steps = np.linalg.norm(np.diff(P[~bad], axis=0), axis=1)
+    steps = np.concatenate([np.linalg.norm(np.diff(P[a:b][~bad[a:b]], axis=0), axis=1) for a, b in segs])
     pitch = float(np.median(steps)) if len(steps) else 1.0
     rep.pitch_px = pitch
     outlier = np.zeros(n, bool)
     for _ in range(3):
         newly = np.zeros(n, bool)
         for i in range(n):
-            nb = [j for j in range(i - 3, i + 4) if j != i and 0 <= j < n and not outlier[j]]
+            nb = [j for j in range(i - 3, i + 4)
+                  if j != i and 0 <= j < n and seg_of[j] == seg_of[i] and not outlier[j]]
             if len(nb) < 2:
                 continue
             if np.linalg.norm(P[i] - np.median(P[nb], axis=0)) > outlier_pitches * pitch:
@@ -148,7 +175,7 @@ def solve(views: dict[int, np.ndarray], min_peak_frac: float = 0.35, outlier_pit
         if not newly.any():
             break
         outlier |= newly
-        P = _fill_gaps(P, bad | outlier)
+        P = _fill_gaps_by_strip(P, bad | outlier, segs)
     rep.outliers = int((outlier & ~bad).sum())
 
     return Tree(P).normalised(), rep

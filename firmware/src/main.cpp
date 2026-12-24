@@ -38,6 +38,9 @@ float frand(float a, float b) { return a + (b - a) * ((esp_random() >> 8) * (1.0
 namespace {
 
 TreeGeom geom;
+static_assert(STRIP1_LEDS + STRIP2_LEDS == NUM_LEDS,
+              "STRIP1_LEDS + STRIP2_LEDS in config.h must match the coordinates: run tools/gen_header.py");
+
 CRGB leds[NUM_LEDS];
 Col bufCur[NUM_LEDS], bufPrev[NUM_LEDS];
 uint8_t gammaLut[1024];
@@ -101,7 +104,7 @@ void output(const Col* buf, float level) {
     sum += leds[i].r + leds[i].g + leds[i].b;
   }
   // Current limit: estimate the draw from the frame's PWM levels.
-  float bright = settings.brightness * level;
+  float bright = settings.brightness * level * BRIGHTNESS_SCALE;
   const float idle = (float)NUM_LEDS * IDLE_MA_PER_PIXEL;
   float active = sum / 255.f * MA_PER_CHANNEL * (bright / 255.f);
   float budget = MAX_MILLIAMPS - idle;
@@ -312,7 +315,13 @@ void setup() {
   for (int i = 0; i < 1024; i++) gammaLut[i] = (uint8_t)lroundf(255.f * powf(i / 1023.f, GAMMA));
   geomInit(geom, NUM_LEDS, TREE_X, TREE_Y, TREE_Z);
 
+  // Every pixel goes out on the first output, so a second strip chained on
+  // the end of the first works. The second strip's pixels also go out on the
+  // second output, so it works plugged in there instead.
   FastLED.addLeds<WS2811, LED_DATA_PIN, LED_COLOR_ORDER>(leds, NUM_LEDS);
+#if defined(LED_DATA_PIN_2) && STRIP2_LEDS > 0
+  FastLED.addLeds<WS2811, LED_DATA_PIN_2, LED_COLOR_ORDER>(leds + STRIP1_LEDS, STRIP2_LEDS);
+#endif
   FastLED.setBrightness(0);
   FastLED.clear(true);
 
@@ -320,6 +329,16 @@ void setup() {
   startEffect(settings.effect, false);
 
   Serial.printf("\nXmas tree: %d LEDs on GPIO %d, %d effects\n", NUM_LEDS, LED_DATA_PIN, effectCount());
+  if (STRIP2_LEDS > 0) {
+#ifdef LED_DATA_PIN_2
+    Serial.printf("Strips: 0-%d first, %d-%d second (chained on the first, or on GPIO %d)\n", STRIP1_LEDS - 1,
+                  STRIP1_LEDS, NUM_LEDS - 1, LED_DATA_PIN_2);
+#else
+    Serial.printf("Strips: 0-%d first, %d-%d second (chained on the first)\n", STRIP1_LEDS - 1, STRIP1_LEDS,
+                  NUM_LEDS - 1);
+#endif
+  }
+  if (BRIGHTNESS_SCALE < 1.f) Serial.printf("Test build: brightness scaled to %.0f%%\n", BRIGHTNESS_SCALE * 100);
 #if NETWORK_ENABLED
   WiFi.persistent(false);
   WiFi.setHostname(HOSTNAME);

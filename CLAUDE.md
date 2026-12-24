@@ -14,8 +14,12 @@
 
 - Firmware: PlatformIO project in `firmware/`. The user's board is an Adafruit
   Sparkle Motion with no WiFi antenna, so it's controlled and streamed to over
-  USB: build `sparkle_motion_usb`. Strip: 100 pixels (12V WS2811, three LEDs
-  per chip), colour order BRG, data on GPIO 21.
+  USB: build `sparkle_motion_usb`. Two strips of 100 pixels each (12V WS2811,
+  three LEDs per chip), colour order BRG: `STRIP1_LEDS`/`STRIP2_LEDS` in
+  `config.h`. All 200 pixels go out on GPIO 21 and the second strip's also on
+  GPIO 22, so it works chained or on its own output.
+- `-DBRIGHTNESS_SCALE=0.5f` in `platformio.ini` halves brightness while the
+  user is testing; remove it when they say testing is over.
 - Don't define macros named `DATA_PIN`, `CLOCK_PIN` or `COLOR_ORDER`: they
   clash with FastLED's template parameters. Use `LED_DATA_PIN` and
   `LED_COLOR_ORDER`.

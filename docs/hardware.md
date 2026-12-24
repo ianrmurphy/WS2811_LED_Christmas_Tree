@@ -83,6 +83,33 @@ Select **Bring-up Test** on the web page:
 - **Every 10th pixel is dim white and every 50th bright**, and a white dot runs
   along the strip, so you can see where breaks or bad joints are.
 
+## A second strip
+
+The firmware handles two strips. Set the pixel count of each in
+`firmware/include/config.h` (`STRIP1_LEDS` and `STRIP2_LEDS`, 100 each by
+default), then run `python tools/gen_header.py coords/tree.csv` and upload.
+
+Wire the second strip either way; the firmware drives both at once:
+
+- **Chained:** its DATA IN to the first strip's DATA OUT (the far end), with
+  12V and ground carried across too.
+- **On the second output:** terminal **22** on the Sparkle Motion (LED2, GPIO 4,
+  on the Dig-Uno), with its own 12V and ground from the board's terminals.
+
+Both strips need the same colour order. Pixels `STRIP1_LEDS` onwards are the
+second strip: in **Bring-up Test**, pixel 100 is the first bright white one on
+the second strip, and the running dot carries on from one strip to the next.
+
+**Power:** two 100-pixel strips can draw up to 12 A at full white, but the
+current limit (`MAX_MILLIAMPS`, 4 A) covers both strips together, so the tree
+dims a little sooner on bright, full-white effects. The Sparkle Motion's fuse
+is 5 A. To raise the limit, feed the second strip's 12V straight from a
+bigger supply (not through the board) and raise `MAX_MILLIAMPS` to match, still
+keeping it at or below about 80% of the supply's rating.
+
+The new pixels get placeholder positions until you map the tree again, which
+maps both strips in one go: `--leds` defaults to the firmware's total.
+
 ## Placing the strip
 
 Mapping makes the exact path unimportant, but a few things help:

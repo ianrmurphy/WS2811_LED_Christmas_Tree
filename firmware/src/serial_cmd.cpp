@@ -154,6 +154,8 @@ void printStatus() {
   }
   Serial.printf("%d LEDs on GPIO %d, about %.1f A, %.0f fps%s\n", NUM_LEDS, LED_DATA_PIN, stats.milliamps / 1000.f,
                 stats.fps, stats.streaming ? ", showing streamed frames" : "");
+  if (STRIP2_LEDS > 0) Serial.printf("strips: 0-%d first, %d-%d second\n", STRIP1_LEDS - 1, STRIP1_LEDS, NUM_LEDS - 1);
+  if (BRIGHTNESS_SCALE < 1.f) Serial.printf("test build: brightness scaled to %.0f%%\n", BRIGHTNESS_SCALE * 100);
   Serial.printf("streamed frames received: %u over USB (%u rejected), %u in total\n", (unsigned)usbFrames, (unsigned)usbBadFrames,
                 (unsigned)stats.streamFrames);
 }

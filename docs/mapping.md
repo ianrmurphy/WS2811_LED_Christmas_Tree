@@ -88,7 +88,10 @@ normal, since every LED only needs to be seen clearly from one side.
 Useful options:
 
 - `--leds 100` to set the pixel count. It defaults to the count the firmware
-  was built for (`TREE_NUM_LEDS` in `firmware/include/tree_coords.h`).
+  was built for (`TREE_NUM_LEDS` in `firmware/include/tree_coords.h`), which
+  includes a second strip if there is one. `map_solve.py` reads the strip
+  lengths from `config.h`, so it knows the jump from the top of one strip to
+  the bottom of the next is real and not a mistake to fix.
 - `--camera 1` to choose a different webcam.
 - `--settle 0.2` if spots are smeared or picked up from the previous LED (a slow camera).
 - `--level 255` if spots are too faint; `--level 80` if they bloom into big blobs.

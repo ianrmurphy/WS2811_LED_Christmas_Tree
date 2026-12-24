@@ -170,3 +170,55 @@ def test_quadrant_test_lights_front_right_back_left():
         for i in range(4):
             assert out[i].tolist() == (colours[i] if i == phase else [0, 0, 0])
     assert eff.frame(9.0, 0.03).tolist() == colours  # all four together
+
+
+def test_solve_keeps_two_strips_apart():
+    """Two strips each wound bottom to top: the jump from the top of the first
+    to the bottom of the second mustn't be 'fixed' as an outlier."""
+    import numpy as np
+    from xmastree.geometry import Tree, synthetic_tree
+    from xmastree.mapping import SimRig, solve
+    a = synthetic_tree(100, turns=5, seed=1).xyz
+    b = synthetic_tree(100, turns=5, seed=2).xyz * [-1, -1, 1]
+    true = Tree(np.vstack([a, b]))
+    views = {ang: SimRig(true, seed=4).observe(ang) for ang in (0, 90, 180, 270)}
+    split, _ = solve(views, strips=[100, 100])
+    joined, _ = solve(views)
+    ref = true.normalised().xyz
+
+    def err(t, idx):
+        return float(np.median(np.linalg.norm(t.xyz[idx] - ref[idx], axis=1)))
+
+    ends = list(range(95, 105))  # either side of the join
+    assert err(split, ends) < 0.15
+    assert err(split, ends) <= err(joined, ends)
+
+
+def test_pad_tree_adds_placeholders_on_the_same_cone():
+    import numpy as np
+    from xmastree.geometry import pad_tree, synthetic_tree
+    mapped = synthetic_tree(100, height=4.0, turns=5)
+    padded = pad_tree(mapped, 160)
+    assert padded.n == 160
+    assert np.allclose(padded.xyz[:100], mapped.xyz)
+    extra = padded.xyz[100:]
+    assert extra[:, 2].min() >= -0.01 and extra[:, 2].max() <= mapped.zmax + 0.05
+    assert np.hypot(extra[:, 0], extra[:, 1]).max() < 1.3
+    assert pad_tree(mapped, 100) is mapped
+
+
+def test_gen_header_pads_to_led_count(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+    from xmastree.geometry import synthetic_tree
+    tools = Path(__file__).resolve().parents[1]
+    csv = tmp_path / "t.csv"
+    synthetic_tree(30).save(csv)
+    out = subprocess.run([sys.executable, str(tools / "gen_header.py"), str(csv), "--leds", "50",
+                          "--out-dir", str(tmp_path)], capture_output=True, text=True, check=True).stdout
+    assert "placeholder" in out
+    assert "#define TREE_NUM_LEDS 50" in (tmp_path / "tree_coords.h").read_text()
+    r = subprocess.run([sys.executable, str(tools / "gen_header.py"), str(csv), "--leds", "20",
+                        "--out-dir", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 1 and "set up for 20" in r.stderr
