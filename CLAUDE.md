@@ -18,8 +18,9 @@
   three LEDs per chip), colour order BRG: `STRIP1_LEDS`/`STRIP2_LEDS` in
   `config.h`. All 200 pixels go out on GPIO 21 and the second strip's also on
   GPIO 22, so it works chained or on its own output.
-- `-DBRIGHTNESS_SCALE=0.5f` in `platformio.ini` halves brightness while the
-  user is testing; remove it when they say testing is over.
+- `BRIGHTNESS_SCALE` (config.h, default 1.0) can scale all output at build
+  time, e.g. `-DBRIGHTNESS_SCALE=0.5f` in `platformio.ini` for testing. It's
+  not set now; the user controls brightness at run time.
 - Don't define macros named `DATA_PIN`, `CLOCK_PIN` or `COLOR_ORDER`: they
   clash with FastLED's template parameters. Use `LED_DATA_PIN` and
   `LED_COLOR_ORDER`.
