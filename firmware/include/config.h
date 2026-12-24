@@ -54,7 +54,7 @@
 #define BRIGHTNESS_SCALE 1.0f
 #endif
 #ifndef DEFAULT_BRIGHTNESS
-#define DEFAULT_BRIGHTNESS 128  // 0-255, changeable from the web page
+#define DEFAULT_BRIGHTNESS 191  // 75% of 255; changeable at run time (brightness command or web page)
 #endif
 #ifndef GAMMA
 #define GAMMA 2.0f  // makes fades look smooth; 1.0 turns gamma correction off
