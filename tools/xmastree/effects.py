@@ -316,9 +316,117 @@ class QuadrantTest(Effect):
         return out
 
 
+class VerticalStripes(Effect):
+    """Eight vertical stripes in two opposite colours, turning round the trunk
+    like a carousel. The colours drift slowly round the colour wheel."""
+    name = "Vertical Stripes"
+
+    def frame(self, t, dt):
+        tr = self.tree
+        m = smoothstep(-0.25, 0.25, np.sin(4 * (tr.theta - 0.8 * t)))[:, None]
+        hue = 0.03 * t
+        return hsv(np.array(hue)) * m + hsv(np.array(hue + 0.5)) * (1 - m)
+
+
+class Sectors(Effect):
+    """The tree cut into N slices like a cake, seen from above. The slices light
+    one at a time going round (anticlockwise from above, starting at the front,
+    as in Quadrant Test), each in its own colour, then all of them spin round
+    once together."""
+    name = "Sectors"
+    n = 6
+    STEP, SPIN = 0.6, 6.0   # seconds per slice, seconds for the spin
+
+    def frame(self, t, dt):
+        tr, n, step, spin = self.tree, self.n, self.STEP, self.SPIN
+        rnd = n * step
+        tc = np.mod(t, rnd + spin)
+        spinning = tc >= rnd
+        ts = tc - rnd
+        shift = ts / spin if spinning else 0.0
+        s = ((tr.theta + 0.5 * np.pi) / TAU - shift) * n + 0.5   # slice 0 centred on the front
+        fl = np.floor(s)
+        q = fl.astype(int) % n
+        frac = s - fl
+        edge = smoothstep(0.0, 0.08, frac) * smoothstep(1.0, 0.92, frac)  # dark gap between slices
+        if not spinning:
+            k = int(np.floor(tc / step))
+            age = tc - q * step
+            b = np.where(q <= k, np.exp(-np.maximum(0.0, age - step) / 0.6), 0.0)
+        else:
+            end = np.exp(-np.maximum(0.0, rnd - q * step - step) / 0.6)  # where the round left off
+            b = end + (1.0 - end) * smoothstep(0.0, 0.8, ts)
+            b = np.where(q == 0, b, b * (1.0 - smoothstep(spin - 0.6, spin, ts)))
+        return hsv(q / n) * (b * edge)[:, None]
+
+
+class SixSectors(Sectors):
+    """Sectors with six slices: red, yellow, green, cyan, blue, magenta."""
+    name = "Six Sectors"
+    n = 6
+
+
+class EightSectors(Sectors):
+    """Sectors with eight slices."""
+    name = "Eight Sectors"
+    n = 8
+
+
+class PlaneSweep(Effect):
+    """A glowing flat sheet of light passes through the tree left to right (red),
+    front to back (green), then bottom to top (blue). It only looks like a
+    straight, flat sheet if the mapping is good."""
+    name = "Plane Sweep"
+    SWEEP = 3.0
+    COLOURS = np.array([[1.0, 0.15, 0.1], [0.1, 1.0, 0.25], [0.2, 0.35, 1.0]])
+
+    def frame(self, t, dt):
+        tr = self.tree
+        tc = np.mod(t, 3 * self.SWEEP)
+        axis = min(int(np.floor(tc / self.SWEEP)), 2)
+        f = (tc - axis * self.SWEEP) / self.SWEEP
+        if axis < 2:  # x: left to right as seen from the front; y: front to back
+            coord, p, w = (tr.x if axis == 0 else tr.y), -1.3 + 2.6 * f, 0.18
+        else:
+            coord, p, w = tr.z, tr.zmax * (-0.15 + 1.3 * f), 0.07 * tr.zmax
+        i = np.exp(-((coord - p) / w) ** 2)
+        return np.clip(np.outer(0.05 + i, self.COLOURS[axis]), 0, 1)
+
+
+class Checkerboard(Effect):
+    """A red and green checkerboard wrapped round the tree, eight squares round
+    by five up, turning and rising."""
+    name = "Checkerboard"
+
+    def frame(self, t, dt):
+        tr = self.tree
+        v = np.sin(4 * (tr.theta - 0.5 * t)) * np.sin(5 * np.pi * (tr.h - 0.08 * t))
+        m = smoothstep(-0.15, 0.15, v)[:, None]
+        return np.array([0.85, 0.02, 0.02]) * (1 - m) + np.array([0.05, 0.6, 0.1]) * m
+
+
+class Orbits(Effect):
+    """Three glowing balls of colour circle the tree at different heights,
+    speeds and directions, passing round the back and the front."""
+    name = "Orbits"
+    SPEEDS = (1.1, -0.8, 0.6)
+
+    def frame(self, t, dt):
+        tr = self.tree
+        out = np.full((tr.n, 3), 0.02)
+        for k, sp in enumerate(self.SPEEDS):
+            hk = 0.5 + 0.4 * np.sin(0.31 * t + 2.1 * k)
+            rad = 0.8 * (1 - 0.75 * hk)        # follow the cone in and out, just inside it
+            ph = sp * t + k * TAU / 3
+            d = dist_to(tr, [rad * np.cos(ph), rad * np.sin(ph), hk * tr.zmax])
+            out += hsv(np.array(k / 3 + 0.05 * t)) * np.exp(-(d / 0.45) ** 2)[:, None]
+        return np.clip(out, 0, 1)
+
+
 # Same order as the firmware's effect list (the web UI uses these indices).
 EFFECTS = [WarmWhite, RotatingPlane, CandyCane, RisingRainbow, Fireworks, Snowfall,
-           Fire, Lighthouse, GiftRibbon, Shockwave, Twinkle, Scanner, BringUp, QuadrantTest]
+           Fire, Lighthouse, GiftRibbon, Shockwave, Twinkle, Scanner, BringUp, QuadrantTest,
+           VerticalStripes, SixSectors, EightSectors, PlaneSweep, Checkerboard, Orbits]
 
 
 def by_name(name: str) -> type[Effect]:

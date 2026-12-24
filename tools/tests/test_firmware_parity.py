@@ -20,7 +20,8 @@ HOST = Path(__file__).resolve().parent / "host"
 pytestmark = pytest.mark.skipif(shutil.which("g++") is None, reason="needs g++")
 
 STATELESS = ["RotatingPlane", "CandyCane", "RisingRainbow", "Fire", "Lighthouse",
-             "GiftRibbon", "Shockwave", "Scanner", "BringUp", "QuadrantTest"]
+             "GiftRibbon", "Shockwave", "Scanner", "BringUp", "QuadrantTest",
+             "VerticalStripes", "SixSectors", "EightSectors", "PlaneSweep", "Checkerboard", "Orbits"]
 
 
 @pytest.fixture(scope="module")
@@ -187,18 +188,19 @@ def playlist_of(out: str) -> list[int]:
 
 def test_serial_playlist_command(serial_exe):
     run = lambda text: run_serial(serial_exe, text.encode(), 4096)
-    default = list(range(12))  # every effect except the two tests
+    default = [i for i, c in enumerate(EFFECTS) if c.in_cycle]  # every effect except the tests
+    assert 12 not in default and 13 not in default
     assert playlist_of(run("playlist\n")) == default
     assert playlist_of(run("playlist 0 2 5-7\n")) == [0, 2, 5, 6, 7]
     assert playlist_of(run("playlist fire, candy cane, 11\n")) == [2, 6, 11]
     assert playlist_of(run("playlist 1 2 3\nplaylist add quadrant, 0\n")) == [0, 1, 2, 3, 13]
-    assert playlist_of(run("playlist remove 4-11\n")) == [0, 1, 2, 3]
+    assert playlist_of(run("playlist remove 4-11\n")) == [i for i in default if not 4 <= i <= 11]
     assert playlist_of(run("playlist 3\nplaylist default\n")) == default
     out = run("playlist 99\nplaylist\n")
     assert "isn't an effect number" in out and playlist_of(out) == default
     out = run("playlist nosuch\n")
     assert 'no effect "nosuch"' in out
-    out = run("playlist remove 0-13\nplaylist\n")
+    out = run(f"playlist remove 0-{len(EFFECTS) - 1}\nplaylist\n")
     assert "at least one effect" in out and playlist_of(out) == default
     out = run("playlist 1 2\nlist\n")
-    assert out.count("(not in playlist)") == 12
+    assert out.count("(not in playlist)") == len(EFFECTS) - 2

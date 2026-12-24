@@ -93,6 +93,12 @@ line up properly once the real positions are in.
 | 11 | Scanner | A glowing horizontal slice glides up and down |
 | 12 | Bring-up Test | Wiring check by strip index; not in the default playlist |
 | 13 | Quadrant Test | Mapping check: front red, right green, back blue, left yellow, one at a time, then all four; not in the default playlist |
+| 14 | Vertical Stripes | Eight vertical stripes in opposite colours turning round the trunk |
+| 15 | Six Sectors | The tree sliced like a cake into six, seen from above: slices light one at a time round from the front, then all spin |
+| 16 | Eight Sectors | The same with eight slices |
+| 17 | Plane Sweep | A sheet of light passes left to right (red), front to back (green), then bottom to top (blue) |
+| 18 | Checkerboard | Red and green squares wrapped round the tree, turning and rising |
+| 19 | Orbits | Three glowing balls circle the tree at different heights, speeds and directions |
 
 The web page lets you pick an effect, set the brightness, switch on and off,
 and choose how often the playlist moves on. The same controls are available

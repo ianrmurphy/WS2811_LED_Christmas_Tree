@@ -384,6 +384,127 @@ class QuadrantTest : public Effect {
   }
 };
 
+// Eight vertical stripes in two opposite colours, turning round the trunk.
+class VerticalStripes : public Effect {
+ public:
+  const char* name() const override { return "Vertical Stripes"; }
+  void render(const TreeGeom& g, float t, float, Col* out) override {
+    float hue = 0.03f * t;
+    Col c1 = hsv(hue), c2 = hsv(hue + 0.5f);
+    for (int i = 0; i < g.n; i++) {
+      float m = smoothstep(-0.25f, 0.25f, sinf(4 * (g.th[i] - 0.8f * t)));
+      out[i] = mix(c2, c1, m);
+    }
+  }
+};
+
+// The tree cut into n slices seen from above, lit one at a time going round
+// from the front (as in Quadrant Test), then all spinning round once.
+class Sectors : public Effect {
+  int n_;
+  const char* name_;
+
+ public:
+  Sectors(int n, const char* name) : n_(n), name_(name) {}
+  const char* name() const override { return name_; }
+  void render(const TreeGeom& g, float t, float, Col* out) override {
+    const float step = 0.6f, spin = 6.f;
+    float rnd = n_ * step;
+    float tc = fmodf(t, rnd + spin);
+    if (tc < 0) tc += rnd + spin;
+    bool spinning = tc >= rnd;
+    float ts = tc - rnd;
+    float shift = spinning ? ts / spin : 0.f;
+    int k = (int)floorf(tc / step);
+    float fadeIn = spinning ? smoothstep(0.f, 0.8f, ts) : 0.f;
+    float tail = spinning ? smoothstep(spin - 0.6f, spin, ts) : 0.f;
+    for (int i = 0; i < g.n; i++) {
+      float s = ((g.th[i] + 0.5f * PI_F) / TAU_F - shift) * n_ + 0.5f;  // slice 0 centred on the front
+      float fl = floorf(s);
+      int q = (((int)fl) % n_ + n_) % n_;
+      float frac = s - fl;
+      float edge = smoothstep(0.f, 0.08f, frac) * smoothstep(1.f, 0.92f, frac);  // gap between slices
+      float b;
+      if (!spinning) {
+        float age = tc - q * step;
+        b = q <= k ? expf(-fmaxf(0.f, age - step) / 0.6f) : 0.f;
+      } else {
+        float end = expf(-fmaxf(0.f, rnd - q * step - step) / 0.6f);  // where the round left off
+        b = end + (1.f - end) * fadeIn;
+        if (q != 0) b *= 1.f - tail;
+      }
+      Col c = hsv((float)q / n_);
+      float v = b * edge;
+      out[i] = {c.r * v, c.g * v, c.b * v};
+    }
+  }
+};
+
+// A sheet of light passes left to right (red), front to back (green), then
+// bottom to top (blue).
+class PlaneSweep : public Effect {
+ public:
+  const char* name() const override { return "Plane Sweep"; }
+  void render(const TreeGeom& g, float t, float, Col* out) override {
+    static const Col kColours[3] = {{1.f, 0.15f, 0.1f}, {0.1f, 1.f, 0.25f}, {0.2f, 0.35f, 1.f}};
+    const float sweep = 3.f;
+    float tc = fmodf(t, 3 * sweep);
+    if (tc < 0) tc += 3 * sweep;
+    int axis = (int)floorf(tc / sweep);
+    if (axis > 2) axis = 2;
+    float f = (tc - axis * sweep) / sweep;
+    float p = axis < 2 ? -1.3f + 2.6f * f : g.zmax * (-0.15f + 1.3f * f);
+    float w = axis < 2 ? 0.18f : 0.07f * g.zmax;
+    const float* coord = axis == 0 ? g.x : (axis == 1 ? g.y : g.z);
+    for (int i = 0; i < g.n; i++) {
+      float e = (coord[i] - p) / w;
+      float v = 0.05f + expf(-e * e);
+      Col c = kColours[axis];
+      out[i] = clip({c.r * v, c.g * v, c.b * v});
+    }
+  }
+};
+
+// Red and green checkerboard, eight squares round by five up, turning and rising.
+class Checkerboard : public Effect {
+ public:
+  const char* name() const override { return "Checkerboard"; }
+  void render(const TreeGeom& g, float t, float, Col* out) override {
+    for (int i = 0; i < g.n; i++) {
+      float v = sinf(4 * (g.th[i] - 0.5f * t)) * sinf(5 * PI_F * (g.h[i] - 0.08f * t));
+      out[i] = mix({0.85f, 0.02f, 0.02f}, {0.05f, 0.6f, 0.1f}, smoothstep(-0.15f, 0.15f, v));
+    }
+  }
+};
+
+// Three glowing balls circle the tree at different heights, speeds and directions.
+class Orbits : public Effect {
+ public:
+  const char* name() const override { return "Orbits"; }
+  void render(const TreeGeom& g, float t, float, Col* out) override {
+    static const float kSpeeds[3] = {1.1f, -0.8f, 0.6f};
+    float bx[3], by[3], bz[3];
+    Col bc[3];
+    for (int k = 0; k < 3; k++) {
+      float hk = 0.5f + 0.4f * sinf(0.31f * t + 2.1f * k);
+      float rad = 0.8f * (1 - 0.75f * hk);
+      float ph = kSpeeds[k] * t + k * TAU_F / 3;
+      bx[k] = rad * cosf(ph);
+      by[k] = rad * sinf(ph);
+      bz[k] = hk * g.zmax;
+      bc[k] = hsv(k / 3.f + 0.05f * t);
+    }
+    for (int i = 0; i < g.n; i++) {
+      Col c = {0.02f, 0.02f, 0.02f};
+      for (int k = 0; k < 3; k++) {
+        float d = dist(g, i, bx[k], by[k], bz[k]) / 0.45f;
+        addScaled(c, bc[k], expf(-d * d));
+      }
+      out[i] = clip(c);
+    }
+  }
+};
+
 WarmWhite warmWhite;
 RotatingPlane rotatingPlane;
 CandyCane candyCane;
@@ -398,11 +519,18 @@ Twinkle twinkle;
 Scanner scanner;
 BringUp bringUp;
 QuadrantTest quadrantTest;
+VerticalStripes verticalStripes;
+Sectors sixSectors(6, "Six Sectors");
+Sectors eightSectors(8, "Eight Sectors");
+PlaneSweep planeSweep;
+Checkerboard checkerboard;
+Orbits orbits;
 
 // Same order as EFFECTS in effects.py; the web UI and API use these indices.
 Effect* const kEffects[] = {&warmWhite, &rotatingPlane, &candyCane, &risingRainbow, &fireworks,
                             &snowfall,  &fire,          &lighthouse, &giftRibbon,   &shockwave,
-                            &twinkle,   &scanner,       &bringUp,   &quadrantTest};
+                            &twinkle,   &scanner,       &bringUp,   &quadrantTest, &verticalStripes,
+                            &sixSectors, &eightSectors, &planeSweep, &checkerboard, &orbits};
 
 }  // namespace
 
